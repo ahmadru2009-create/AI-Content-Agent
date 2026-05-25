@@ -5,6 +5,7 @@ import {
   Zap,
   ArrowLeft,
   Check,
+  CheckCircle2,
   MessageCircle,
   QrCode,
   Sparkles,
@@ -156,7 +157,17 @@ function QRModal({ plan, onClose }: { plan: typeof plans[0]; onClose: () => void
         </div>
 
         <div className="border-t border-white/10 pt-5 space-y-3">
-          <p className="text-xs text-zinc-500 text-center">After payment, contact us on WhatsApp to activate your plan</p>
+          <p className="text-xs text-zinc-500 text-center">Paid? Fill in your details so we can activate your account.</p>
+          <a
+            href={`/confirm?plan=${plan.id}`}
+            onClick={(e) => { e.preventDefault(); onClose(); setTimeout(() => window.location.assign(`/confirm?plan=${plan.id}`), 150); }}
+            data-testid="confirm-payment-btn"
+            className="flex items-center justify-center gap-2 w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base hover:bg-zinc-100 transition-colors"
+          >
+            <CheckCircle2 className="w-5 h-5" />
+            I've Paid — Confirm Now
+          </a>
+          <p className="text-xs text-zinc-600 text-center">or</p>
           <WhatsAppButton />
         </div>
       </motion.div>

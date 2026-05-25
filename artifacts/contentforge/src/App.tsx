@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import Generate from "@/pages/Generate";
 import Pricing from "@/pages/Pricing";
+import Confirm from "@/pages/Confirm";
 
 const WHATSAPP_NUMBER = "919760231977";
 const WHATSAPP_MESSAGE = "Hi! I'm interested in ContentForge AI. Can you help me get started?";
@@ -40,6 +41,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/generate" component={Generate} />
       <Route path="/pricing" component={Pricing} />
+      <Route path="/confirm" component={Confirm} />
       <Route component={NotFound} />
     </Switch>
   );
