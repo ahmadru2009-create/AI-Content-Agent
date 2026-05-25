@@ -8,7 +8,7 @@ import Home from "@/pages/Home";
 import Generate from "@/pages/Generate";
 import Pricing from "@/pages/Pricing";
 
-const WHATSAPP_NUMBER = "919999999999";
+const WHATSAPP_NUMBER = "919760231977";
 const WHATSAPP_MESSAGE = "Hi! I'm interested in ContentForge AI. Can you help me get started?";
 
 function FloatingWhatsApp() {

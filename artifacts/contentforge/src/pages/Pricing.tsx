@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 
-const WHATSAPP_NUMBER = "919999999999"; // Replace with your WhatsApp number (country code + number, no +)
+const WHATSAPP_NUMBER = "919760231977"; // Replace with your WhatsApp number (country code + number, no +)
 const WHATSAPP_MESSAGE = "Hi! I'm interested in ContentForge AI. Can you help me get started?";
 
 const plans = [
@@ -132,7 +132,7 @@ function QRModal({ plan, onClose }: { plan: typeof plans[0]; onClose: () => void
         <div className="flex justify-center mb-6">
           <div className="relative p-3 bg-white rounded-2xl shadow-[0_0_40px_rgba(108,71,255,0.2)]">
             <img
-              src="/phonepe-qr.png"
+              src="/phonepe-qr.jpeg"
               alt="PhonePe QR Code"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = "/phonepe-qr-placeholder.svg";
