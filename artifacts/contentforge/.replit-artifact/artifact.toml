@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "ContentForge AI"
+version = "1.0.0"
+id = "artifacts/contentforge"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22674
+
+[services.development]
+run = "pnpm --filter @workspace/contentforge run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/contentforge", "run", "build" ]
+publicDir = "artifacts/contentforge/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22674"
+BASE_PATH = "/"

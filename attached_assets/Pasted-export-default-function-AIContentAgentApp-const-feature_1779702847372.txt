@@ -1,0 +1,158 @@
+export default function AIContentAgentApp() {
+  const features = [
+    "AI Content Generation",
+    "Social Media Captions",
+    "YouTube Scripts",
+    "SEO Blog Writer",
+    "Content Calendar",
+    "Brand Voice System",
+    "Hashtag Generator",
+    "Repurposing Engine",
+  ];
+
+  const workflow = [
+    "Client enters business details",
+    "AI analyzes audience & goals",
+    "Agent creates content strategy",
+    "Content generated automatically",
+    "Posts scheduled for publishing",
+  ];
+
+  return (
+    <div className="min-h-screen bg-black text-white p-6 font-sans">
+      <div className="max-w-7xl mx-auto">
+        <header className="flex justify-between items-center py-6 border-b border-zinc-800">
+          <div>
+            <h1 className="text-4xl font-bold">ContentForge AI</h1>
+            <p className="text-zinc-400 mt-2">
+              AI-Powered Content Automation Agent
+            </p>
+          </div>
+
+          <button className="bg-white text-black px-6 py-3 rounded-2xl font-semibold hover:scale-105 transition">
+            Launch Dashboard
+          </button>
+        </header>
+
+        <section className="grid md:grid-cols-2 gap-10 py-20 items-center">
+          <div>
+            <h2 className="text-6xl font-bold leading-tight">
+              Build Viral Content
+              <span className="block text-zinc-400">
+                Automatically With AI
+              </span>
+            </h2>
+
+            <p className="text-zinc-400 text-lg mt-6 leading-relaxed">
+              Generate captions, blogs, hooks, scripts, emails, SEO articles,
+              and social media content instantly using one intelligent AI
+              system.
+            </p>
+
+            <div className="flex gap-4 mt-8">
+              <button className="bg-white text-black px-6 py-3 rounded-2xl font-semibold hover:scale-105 transition">
+                Start Free
+              </button>
+
+              <button className="border border-zinc-700 px-6 py-3 rounded-2xl hover:bg-zinc-900 transition">
+                View Demo
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-zinc-900 rounded-3xl p-8 border border-zinc-800 shadow-2xl">
+            <div className="space-y-4">
+              <div className="bg-zinc-800 p-4 rounded-2xl">
+                <p className="text-sm text-zinc-400">Business Niche</p>
+                <p className="font-semibold">Fitness Coaching</p>
+              </div>
+
+              <div className="bg-zinc-800 p-4 rounded-2xl">
+                <p className="text-sm text-zinc-400">Target Platform</p>
+                <p className="font-semibold">Instagram + TikTok</p>
+              </div>
+
+              <div className="bg-zinc-800 p-4 rounded-2xl">
+                <p className="text-sm text-zinc-400">AI Generated Hook</p>
+                <p className="font-semibold">
+                  “Nobody talks about this fat-loss mistake…”
+                </p>
+              </div>
+
+              <button className="w-full bg-white text-black py-4 rounded-2xl font-bold hover:scale-105 transition">
+                Generate 30 Days Of Content
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-16">
+          <h3 className="text-4xl font-bold mb-10">Core Features</h3>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {features.map((feature, index) => (
+              <div
+                key={index}
+                className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 hover:border-white transition"
+              >
+                <div className="text-3xl mb-4">⚡</div>
+                <h4 className="font-semibold text-lg">{feature}</h4>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="py-16">
+          <h3 className="text-4xl font-bold mb-10">How The AI Agent Works</h3>
+
+          <div className="grid md:grid-cols-5 gap-6">
+            {workflow.map((step, index) => (
+              <div
+                key={index}
+                className="bg-zinc-900 rounded-3xl border border-zinc-800 p-6 text-center"
+              >
+                <div className="text-5xl font-bold text-zinc-700 mb-4">
+                  0{index + 1}
+                </div>
+                <p className="text-zinc-300">{step}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="py-16">
+          <div className="bg-gradient-to-r from-zinc-900 to-zinc-800 rounded-3xl p-10 border border-zinc-700">
+            <div className="grid md:grid-cols-2 gap-10 items-center">
+              <div>
+                <h3 className="text-5xl font-bold leading-tight">
+                  Ready To Sell This?
+                </h3>
+
+                <p className="text-zinc-400 mt-6 text-lg leading-relaxed">
+                  Use this AI system for agencies, creators, startups, coaches,
+                  and businesses that need content at scale.
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div className="bg-black/40 p-5 rounded-2xl border border-zinc-700">
+                  <p className="text-zinc-400">Starter Package</p>
+                  <h4 className="text-3xl font-bold">₹5,000/month</h4>
+                </div>
+
+                <div className="bg-black/40 p-5 rounded-2xl border border-zinc-700">
+                  <p className="text-zinc-400">Agency Package</p>
+                  <h4 className="text-3xl font-bold">₹50,000/month</h4>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer className="py-10 border-t border-zinc-800 text-zinc-500 text-center">
+          Built with AI Automation • ContentForge AI
+        </footer>
+      </div>
+    </div>
+  );
+}
