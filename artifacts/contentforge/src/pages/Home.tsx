@@ -324,7 +324,7 @@ export default function Home() {
       </div>
 
       {/* QR Modal */}
-      <QRPaymentModal plan={selectedPlan} onClose={() => setSelectedPlan(null)} />
+      <QRPaymentModal plan={selectedPlan} onClose={() => setSelectedPlan(null)} navigate={setLocation} />
     </div>
   );
 }

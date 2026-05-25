@@ -1,6 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useLocation } from "wouter";
-import { X, CheckCircle2, QrCode } from "lucide-react";
+import { X, CheckCircle2 } from "lucide-react";
 
 export interface Plan {
   id: string;
@@ -21,67 +20,64 @@ const WA_ICON = (
 export function QRPaymentModal({
   plan,
   onClose,
+  navigate,
 }: {
   plan: Plan | null;
   onClose: () => void;
+  navigate: (path: string) => void;
 }) {
-  const [, setLocation] = useLocation();
-
   const handleConfirm = () => {
     onClose();
-    setTimeout(() => setLocation(`/confirm?plan=${plan?.id}`), 120);
+    setTimeout(() => navigate(`/confirm?plan=${plan?.id}`), 120);
   };
 
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {plan && (
         <motion.div
-          key="qr-overlay"
+          key="qr-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm"
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
-            key="qr-sheet"
-            initial={{ y: "100%", opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: "100%", opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            key="qr-panel"
+            initial={{ y: 60, opacity: 0, scale: 0.97 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 60, opacity: 0, scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 320, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="bg-zinc-950 border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 w-full sm:max-w-sm relative"
+            className="bg-zinc-950 border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 w-full sm:max-w-sm relative mx-0 sm:mx-4"
             data-testid="qr-modal"
           >
-            {/* Drag handle on mobile */}
             <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-5 sm:hidden" />
 
             <button
               onClick={onClose}
               data-testid="close-modal-btn"
-              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center transition-all"
+              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
 
-            {/* Plan badge */}
             <div className="text-center mb-5">
-              <div className="inline-flex items-center gap-2 bg-[#6c47ff]/10 border border-[#6c47ff]/20 text-[#a78bfa] px-3 py-1.5 rounded-full text-sm font-semibold mb-3">
-                <span className="w-2 h-2 rounded-full bg-[#6c47ff] animate-pulse" />
+              <div className="inline-flex items-center gap-2 bg-violet-500/10 border border-violet-500/20 text-violet-300 px-3 py-1.5 rounded-full text-sm font-semibold mb-3">
+                <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
                 {plan.name} Plan — {plan.price}{plan.period}
               </div>
               <h3 className="text-2xl font-extrabold">Pay via PhonePe</h3>
               <p className="text-zinc-500 text-sm mt-1">Scan with any UPI app</p>
             </div>
 
-            {/* QR Code */}
             <div className="flex justify-center mb-5">
               <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
+                initial={{ scale: 0.85, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.15, type: "spring", stiffness: 200 }}
-                className="p-3 bg-white rounded-2xl shadow-[0_0_40px_rgba(108,71,255,0.25)]"
+                transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
+                className="p-3 bg-white rounded-2xl shadow-[0_0_50px_rgba(139,92,246,0.3)]"
               >
                 <img
                   src="/phonepe-qr.jpeg"
@@ -95,46 +91,35 @@ export function QRPaymentModal({
               </motion.div>
             </div>
 
-            {/* UPI apps */}
             <div className="flex justify-center gap-2 mb-5">
               {["PhonePe", "GPay", "Paytm", "BHIM"].map((app) => (
-                <span
-                  key={app}
-                  className="text-xs bg-white/5 border border-white/10 px-2 py-1 rounded-full text-zinc-400 font-medium"
-                >
+                <span key={app} className="text-xs bg-white/5 border border-white/10 px-2 py-1 rounded-full text-zinc-400 font-medium">
                   {app}
                 </span>
               ))}
             </div>
 
-            {/* Actions */}
             <div className="border-t border-white/10 pt-4 space-y-3">
-              <p className="text-xs text-zinc-500 text-center">
-                Paid? Submit your details to confirm.
-              </p>
-              <motion.button
+              <p className="text-xs text-zinc-500 text-center">After paying, confirm your details below.</p>
+              <button
                 onClick={handleConfirm}
                 data-testid="confirm-payment-btn"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
-                className="flex items-center justify-center gap-2 w-full bg-white text-black py-4 rounded-2xl font-bold text-base hover:bg-zinc-100 transition-colors active:scale-[0.98]"
+                className="flex items-center justify-center gap-2 w-full bg-white text-black py-4 rounded-2xl font-bold text-base hover:bg-zinc-100 active:scale-[0.98] transition-all"
               >
                 <CheckCircle2 className="w-5 h-5" />
                 I've Paid — Confirm Now
-              </motion.button>
-              <p className="text-xs text-zinc-600 text-center">or</p>
-              <motion.a
+              </button>
+              <p className="text-xs text-zinc-600 text-center">or chat with us</p>
+              <a
                 href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="whatsapp-modal-btn"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
                 className="flex items-center justify-center gap-2 w-full bg-[#25D366] hover:bg-[#20bd5a] text-white py-3.5 rounded-2xl font-bold text-base transition-colors"
               >
                 {WA_ICON}
                 Chat on WhatsApp
-              </motion.a>
+              </a>
             </div>
           </motion.div>
         </motion.div>
