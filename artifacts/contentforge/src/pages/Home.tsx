@@ -1,6 +1,5 @@
-import React from "react";
 import { motion } from "framer-motion";
-import { Link } from "wouter";
+import { useLocation } from "wouter";
 import { 
   Wand2, 
   MessageSquare, 
@@ -50,6 +49,8 @@ const staggerContainer = {
 };
 
 export default function Home() {
+  const [, setLocation] = useLocation();
+
   return (
     <div className="min-h-screen bg-black text-white selection:bg-white selection:text-black">
       <div className="max-w-7xl mx-auto px-6 font-sans">
@@ -68,7 +69,11 @@ export default function Home() {
             </div>
           </div>
 
-          <button className="hidden sm:flex bg-white text-black px-6 py-2.5 rounded-full font-bold text-sm hover:scale-105 transition-transform duration-200 shadow-[0_0_20px_rgba(255,255,255,0.2)]">
+          <button
+            onClick={() => setLocation("/generate")}
+            data-testid="button-launch-dashboard"
+            className="hidden sm:flex bg-white text-black px-6 py-2.5 rounded-full font-bold text-sm hover:scale-105 transition-transform duration-200 shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+          >
             Launch Dashboard
           </button>
         </header>
@@ -94,11 +99,19 @@ export default function Home() {
             </motion.p>
 
             <motion.div variants={fadeIn} className="flex flex-wrap gap-4 mt-10">
-              <button className="bg-white text-black px-8 py-4 rounded-2xl font-bold text-lg hover:scale-105 transition-transform duration-200 flex items-center gap-2 shadow-[0_0_30px_rgba(255,255,255,0.15)]">
+              <button
+                onClick={() => setLocation("/generate")}
+                data-testid="button-start-free"
+                className="bg-white text-black px-8 py-4 rounded-2xl font-bold text-lg hover:scale-105 transition-transform duration-200 flex items-center gap-2 shadow-[0_0_30px_rgba(255,255,255,0.15)]"
+              >
                 Start Free <ArrowRight className="w-5 h-5" />
               </button>
 
-              <button className="border border-white/20 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white/5 transition-colors duration-200 flex items-center gap-2">
+              <button
+                onClick={() => setLocation("/generate")}
+                data-testid="button-view-demo"
+                className="border border-white/20 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white/5 transition-colors duration-200 flex items-center gap-2"
+              >
                 View Demo
               </button>
             </motion.div>
@@ -147,7 +160,11 @@ export default function Home() {
                   </p>
                 </div>
 
-                <button className="w-full bg-white text-black mt-2 py-4 rounded-2xl font-bold text-lg hover:scale-[1.02] transition-transform duration-200 shadow-lg group">
+                <button
+                  onClick={() => setLocation("/generate")}
+                  data-testid="button-generate-hero"
+                  className="w-full bg-white text-black mt-2 py-4 rounded-2xl font-bold text-lg hover:scale-[1.02] transition-transform duration-200 shadow-lg group"
+                >
                   <span className="flex items-center justify-center gap-2">
                     <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
                     Generate 30 Days Of Content
@@ -251,7 +268,11 @@ export default function Home() {
                   and businesses that need content at scale.
                 </p>
                 
-                <button className="mt-10 bg-white text-black px-8 py-4 rounded-2xl font-bold text-lg hover:scale-105 transition-transform duration-200">
+                <button
+                  onClick={() => setLocation("/generate")}
+                  data-testid="button-get-started"
+                  className="mt-10 bg-white text-black px-8 py-4 rounded-2xl font-bold text-lg hover:scale-105 transition-transform duration-200"
+                >
                   Get Started Today
                 </button>
               </div>
