@@ -269,7 +269,7 @@ export default function Home() {
                 </p>
                 
                 <button
-                  onClick={() => setLocation("/generate")}
+                  onClick={() => setLocation("/pricing")}
                   data-testid="button-get-started"
                   className="mt-10 bg-white text-black px-8 py-4 rounded-2xl font-bold text-lg hover:scale-105 transition-transform duration-200"
                 >
@@ -278,7 +278,11 @@ export default function Home() {
               </div>
 
               <div className="space-y-4">
-                <div className="bg-black/60 p-8 rounded-3xl border border-white/10 hover:border-white/20 transition-colors flex items-center justify-between group">
+                <button
+                  onClick={() => setLocation("/pricing")}
+                  data-testid="pricing-card-starter"
+                  className="w-full bg-black/60 p-8 rounded-3xl border border-white/10 hover:border-white/20 transition-colors flex items-center justify-between group text-left"
+                >
                   <div>
                     <p className="text-zinc-400 font-medium uppercase tracking-wider text-sm mb-2">Starter Package</p>
                     <h4 className="text-4xl font-extrabold">₹5,000<span className="text-lg text-zinc-500 font-medium">/month</span></h4>
@@ -286,9 +290,13 @@ export default function Home() {
                   <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-colors">
                     <ArrowRight className="w-6 h-6" />
                   </div>
-                </div>
+                </button>
 
-                <div className="bg-black/60 p-8 rounded-3xl border border-white/10 hover:border-white/20 transition-colors flex items-center justify-between group">
+                <button
+                  onClick={() => setLocation("/pricing")}
+                  data-testid="pricing-card-agency"
+                  className="w-full bg-black/60 p-8 rounded-3xl border border-white/10 hover:border-white/20 transition-colors flex items-center justify-between group text-left"
+                >
                   <div>
                     <p className="text-zinc-400 font-medium uppercase tracking-wider text-sm mb-2">Agency Package</p>
                     <h4 className="text-4xl font-extrabold">₹50,000<span className="text-lg text-zinc-500 font-medium">/month</span></h4>
@@ -296,7 +304,7 @@ export default function Home() {
                   <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-colors">
                     <ArrowRight className="w-6 h-6" />
                   </div>
-                </div>
+                </button>
               </div>
             </div>
           </motion.div>
