@@ -9,6 +9,8 @@ import Generate from "@/pages/Generate";
 import Pricing from "@/pages/Pricing";
 import Confirm from "@/pages/Confirm";
 import Tools from "@/pages/Tools";
+import Dashboard from "@/pages/Dashboard";
+import Admin from "@/pages/Admin";
 
 const WHATSAPP_NUMBER = "919760231977";
 const WHATSAPP_MESSAGE = "Hi! I'm interested in ContentForge AI. Can you help me get started?";
@@ -19,7 +21,6 @@ function FloatingWhatsApp() {
       href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`}
       target="_blank"
       rel="noopener noreferrer"
-      data-testid="whatsapp-floating-btn"
       initial={{ scale: 0, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ delay: 1.2, type: "spring", stiffness: 200 }}
@@ -44,6 +45,8 @@ function Router() {
       <Route path="/tools" component={Tools} />
       <Route path="/pricing" component={Pricing} />
       <Route path="/confirm" component={Confirm} />
+      <Route path="/dashboard" component={Dashboard} />
+      <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>
   );
