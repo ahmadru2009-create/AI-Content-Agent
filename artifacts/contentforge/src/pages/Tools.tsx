@@ -1,0 +1,707 @@
+import { useState, useRef, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useLocation } from "wouter";
+import {
+  MessageSquare, Youtube, FileText, CalendarDays, Mic2, Hash, Repeat,
+  ArrowLeft, Zap, Copy, Check, Loader2, Sparkles, ChevronDown, ChevronUp,
+  RefreshCw, Download, Crown,
+} from "lucide-react";
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+type StreamItem = Record<string, string | string[] | number>;
+
+// ─── Tools config ─────────────────────────────────────────────────────────────
+const TOOLS = [
+  { id: "captions",    label: "Social Captions",   icon: MessageSquare, color: "text-pink-400",   ring: "ring-pink-500/40",   bg: "bg-pink-500/10"   },
+  { id: "youtube",     label: "YouTube Scripts",    icon: Youtube,       color: "text-red-400",    ring: "ring-red-500/40",    bg: "bg-red-500/10"    },
+  { id: "seo-blog",    label: "SEO Blog Writer",    icon: FileText,      color: "text-green-400",  ring: "ring-green-500/40",  bg: "bg-green-500/10"  },
+  { id: "calendar",    label: "Content Calendar",   icon: CalendarDays,  color: "text-blue-400",   ring: "ring-blue-500/40",   bg: "bg-blue-500/10"   },
+  { id: "brand-voice", label: "Brand Voice",        icon: Mic2,          color: "text-violet-400", ring: "ring-violet-500/40", bg: "bg-violet-500/10" },
+  { id: "hashtags",    label: "Hashtag Generator",  icon: Hash,          color: "text-amber-400",  ring: "ring-amber-500/40",  bg: "bg-amber-500/10"  },
+  { id: "repurpose",   label: "Repurposing Engine", icon: Repeat,        color: "text-cyan-400",   ring: "ring-cyan-500/40",   bg: "bg-cyan-500/10"   },
+] as const;
+
+type ToolId = typeof TOOLS[number]["id"];
+
+// ─── Streaming hook ───────────────────────────────────────────────────────────
+function useStream() {
+  const [items, setItems] = useState<StreamItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+
+  const reset = () => { setItems([]); setDone(false); setError(null); };
+
+  const run = async (feature: string, inputs: Record<string, string>) => {
+    abort.current?.abort();
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    setItems([]); setDone(false); setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/openai/feature-generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feature, inputs }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) throw new Error(`${res.status}`);
+      const reader = res.body!.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { done: sd, value } = await reader.read();
+        if (sd) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        for (const ln of lines) {
+          if (!ln.startsWith("data: ")) continue;
+          const json = ln.slice(6).trim();
+          if (!json) continue;
+          try {
+            const p = JSON.parse(json);
+            if (p.done) setDone(true);
+            else if (p.error) setError(p.error as string);
+            else if (p.item) setItems((prev) => [...prev, p.item as StreamItem]);
+          } catch {}
+        }
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return { items, loading, done, error, run, reset };
+}
+
+// ─── Shared components ────────────────────────────────────────────────────────
+function CopyBtn({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  return (
+    <button onClick={copy} className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors flex-shrink-0">
+      {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5 text-zinc-500" />}
+    </button>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="block text-xs text-zinc-500 uppercase tracking-widest font-semibold mb-1.5">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+const inputCls = "w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 text-sm font-medium transition-colors";
+const selectCls = inputCls + " appearance-none";
+
+function GenerateBtn({ loading, disabled, label = "Generate" }: { loading: boolean; disabled: boolean; label?: string }) {
+  return (
+    <button disabled={loading || disabled}
+      className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100">
+      {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Generating…</> : <><Sparkles className="w-4 h-4" />{label}</>}
+    </button>
+  );
+}
+
+function EmptyState({ tool }: { tool: typeof TOOLS[number] }) {
+  const Icon = tool.icon;
+  return (
+    <div className="flex flex-col items-center justify-center py-20 text-zinc-700">
+      <div className={`w-16 h-16 ${tool.bg} rounded-2xl flex items-center justify-center mb-4`}>
+        <Icon className={`w-8 h-8 ${tool.color} opacity-50`} />
+      </div>
+      <p className="font-medium text-center">Fill in the form and click Generate</p>
+    </div>
+  );
+}
+
+function ErrorBanner({ msg }: { msg: string }) {
+  return <div className="bg-red-500/10 border border-red-500/20 text-red-400 rounded-2xl px-5 py-3.5 text-sm font-medium mb-4">{msg}</div>;
+}
+
+// ─── CAPTIONS ─────────────────────────────────────────────────────────────────
+function CaptionsForm({ onRun, loading }: { onRun: (i: Record<string, string>) => void; loading: boolean }) {
+  const [niche, setNiche] = useState("");
+  const [platform, setPlatform] = useState("Instagram");
+  const [tone, setTone] = useState("engaging and authentic");
+  const [count, setCount] = useState("10");
+  return (
+    <div className="space-y-4">
+      <Field label="Business Niche *"><input value={niche} onChange={e => setNiche(e.target.value)} placeholder="e.g. Fitness Coaching, SaaS, Real Estate" className={inputCls} /></Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Platform"><select value={platform} onChange={e => setPlatform(e.target.value)} className={selectCls}>{["Instagram","TikTok","LinkedIn","Twitter / X","Facebook","YouTube"].map(p => <option key={p}>{p}</option>)}</select></Field>
+        <Field label="Count"><select value={count} onChange={e => setCount(e.target.value)} className={selectCls}>{["5","10","15","20"].map(c => <option key={c}>{c}</option>)}</select></Field>
+      </div>
+      <Field label="Tone"><select value={tone} onChange={e => setTone(e.target.value)} className={selectCls}>{["engaging and authentic","bold and punchy","professional","fun and casual","inspirational","educational","humorous"].map(t => <option key={t}>{t}</option>)}</select></Field>
+      <GenerateBtn loading={loading} disabled={!niche.trim()} label="Generate Captions" />
+      <button onClick={() => onRun({ niche, platform, tone, count })} className="hidden" id="captions-trigger" />
+      {/* actual trigger is the GenerateBtn onClick below */}
+      <style>{`#captions-trigger{display:none}`}</style>
+    </div>
+  );
+}
+// Fix: wire GenerateBtn onClick directly
+function CaptionsFormFixed({ onRun, loading }: { onRun: (i: Record<string, string>) => void; loading: boolean }) {
+  const [niche, setNiche] = useState("");
+  const [platform, setPlatform] = useState("Instagram");
+  const [tone, setTone] = useState("engaging and authentic");
+  const [count, setCount] = useState("10");
+  const submit = () => { if (niche.trim()) onRun({ niche, platform, tone, count }); };
+  return (
+    <div className="space-y-4">
+      <Field label="Business Niche *"><input value={niche} onChange={e => setNiche(e.target.value)} onKeyDown={e => e.key === "Enter" && submit()} placeholder="e.g. Fitness Coaching, SaaS, Real Estate" className={inputCls} /></Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Platform"><select value={platform} onChange={e => setPlatform(e.target.value)} className={selectCls}>{["Instagram","TikTok","LinkedIn","Twitter / X","Facebook","YouTube"].map(p => <option key={p}>{p}</option>)}</select></Field>
+        <Field label="Count"><select value={count} onChange={e => setCount(e.target.value)} className={selectCls}>{["5","10","15","20"].map(c => <option key={c}>{c}</option>)}</select></Field>
+      </div>
+      <Field label="Tone"><select value={tone} onChange={e => setTone(e.target.value)} className={selectCls}>{["engaging and authentic","bold and punchy","professional","fun and casual","inspirational","educational"].map(t => <option key={t}>{t}</option>)}</select></Field>
+      <button onClick={submit} disabled={loading || !niche.trim()} className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+        {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Generating…</> : <><Sparkles className="w-4 h-4" />Generate Captions</>}
+      </button>
+    </div>
+  );
+}
+
+function CaptionsOutput({ items }: { items: StreamItem[] }) {
+  return (
+    <div className="space-y-4">
+      {items.map((item, i) => (
+        <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
+          className="bg-zinc-900/60 border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-colors">
+          <div className="flex items-start justify-between gap-3 mb-3">
+            <span className="text-xs font-bold text-pink-400 bg-pink-500/10 px-2.5 py-1 rounded-full">#{i + 1}</span>
+            <CopyBtn text={`${item.hook}\n\n${item.caption}\n\n${Array.isArray(item.hashtags) ? item.hashtags.join(" ") : item.hashtags}`} />
+          </div>
+          <p className="font-bold text-base italic mb-2">"{item.hook}"</p>
+          <p className="text-zinc-400 text-sm mb-3">{item.caption as string}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {(Array.isArray(item.hashtags) ? item.hashtags : [item.hashtags]).map((tag, j) => (
+              <span key={j} className="text-xs text-zinc-500 bg-white/5 px-2 py-0.5 rounded-full">{tag as string}</span>
+            ))}
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+// ─── YOUTUBE ──────────────────────────────────────────────────────────────────
+function YoutubeForm({ onRun, loading }: { onRun: (i: Record<string, string>) => void; loading: boolean }) {
+  const [topic, setTopic] = useState("");
+  const [style, setStyle] = useState("educational");
+  const [duration, setDuration] = useState("10");
+  const submit = () => { if (topic.trim()) onRun({ topic, style, duration }); };
+  return (
+    <div className="space-y-4">
+      <Field label="Video Topic *"><input value={topic} onChange={e => setTopic(e.target.value)} onKeyDown={e => e.key === "Enter" && submit()} placeholder="e.g. 5 Morning Habits That Changed My Life" className={inputCls} /></Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Style"><select value={style} onChange={e => setStyle(e.target.value)} className={selectCls}>{["educational","entertaining","storytelling","motivational","tutorial","documentary"].map(s => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Duration (min)"><select value={duration} onChange={e => setDuration(e.target.value)} className={selectCls}>{["5","8","10","15","20"].map(d => <option key={d}>{d}</option>)}</select></Field>
+      </div>
+      <button onClick={submit} disabled={loading || !topic.trim()} className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+        {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Generating…</> : <><Sparkles className="w-4 h-4" />Generate Script</>}
+      </button>
+    </div>
+  );
+}
+
+function YoutubeOutput({ items }: { items: StreamItem[] }) {
+  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
+  return (
+    <div className="space-y-3">
+      {items.map((item, i) => (
+        <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
+          className="bg-zinc-900/60 border border-white/5 rounded-2xl overflow-hidden hover:border-white/10 transition-colors">
+          <div className="flex items-center justify-between p-4 cursor-pointer" onClick={() => setExpanded(e => ({ ...e, [i]: !e[i] }))}>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold text-red-400 bg-red-500/10 px-2.5 py-1 rounded-full">{item.timerange as string}</span>
+              <span className="font-bold text-sm">{item.section as string}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CopyBtn text={`${item.section}\n\n${item.content}`} />
+              {expanded[i] ? <ChevronUp className="w-4 h-4 text-zinc-500" /> : <ChevronDown className="w-4 h-4 text-zinc-500" />}
+            </div>
+          </div>
+          <AnimatePresence>
+            {expanded[i] && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+                <div className="px-4 pb-4 border-t border-white/5 pt-3">
+                  <p className="text-zinc-300 text-sm leading-relaxed whitespace-pre-wrap">{item.content as string}</p>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+// ─── SEO BLOG ─────────────────────────────────────────────────────────────────
+function SeoBlogForm({ onRun, loading }: { onRun: (i: Record<string, string>) => void; loading: boolean }) {
+  const [keyword, setKeyword] = useState("");
+  const [audience, setAudience] = useState("");
+  const [length, setLength] = useState("medium");
+  const submit = () => { if (keyword.trim()) onRun({ keyword, audience, length }); };
+  return (
+    <div className="space-y-4">
+      <Field label="Primary Keyword *"><input value={keyword} onChange={e => setKeyword(e.target.value)} onKeyDown={e => e.key === "Enter" && submit()} placeholder="e.g. how to lose weight fast" className={inputCls} /></Field>
+      <Field label="Target Audience"><input value={audience} onChange={e => setAudience(e.target.value)} placeholder="e.g. busy working parents, beginner entrepreneurs" className={inputCls} /></Field>
+      <Field label="Article Length"><select value={length} onChange={e => setLength(e.target.value)} className={selectCls}><option value="short">Short (700-900 words)</option><option value="medium">Medium (1200-1500 words)</option><option value="long">Long (2000-2500 words)</option></select></Field>
+      <button onClick={submit} disabled={loading || !keyword.trim()} className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+        {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Generating…</> : <><Sparkles className="w-4 h-4" />Generate Blog Post</>}
+      </button>
+    </div>
+  );
+}
+
+function SeoBlogOutput({ items }: { items: StreamItem[] }) {
+  const fullText = items.map(item => `## ${item.section}\n\n${item.content}`).join("\n\n---\n\n");
+  return (
+    <div className="space-y-4">
+      {items.length > 1 && (
+        <div className="flex justify-end"><CopyBtn text={fullText} /></div>
+      )}
+      {items.map((item, i) => {
+        const isTitle = (item.section as string).toLowerCase().includes("title");
+        const isMeta = (item.section as string).toLowerCase().includes("meta");
+        return (
+          <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+            className={`border rounded-2xl p-5 ${isTitle ? "bg-green-500/5 border-green-500/20" : isMeta ? "bg-blue-500/5 border-blue-500/20" : "bg-zinc-900/60 border-white/5"}`}>
+            <div className="flex items-center justify-between mb-3">
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${isTitle ? "text-green-400 bg-green-500/10" : isMeta ? "text-blue-400 bg-blue-500/10" : "text-zinc-400 bg-white/5"}`}>{item.section as string}</span>
+              <CopyBtn text={item.content as string} />
+            </div>
+            <p className={`text-sm leading-relaxed whitespace-pre-wrap ${isTitle ? "font-bold text-lg text-white" : isMeta ? "text-zinc-300 italic" : "text-zinc-300"}`}>{item.content as string}</p>
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── CONTENT CALENDAR ─────────────────────────────────────────────────────────
+function CalendarForm({ onRun, loading }: { onRun: (i: Record<string, string>) => void; loading: boolean }) {
+  const [niche, setNiche] = useState("");
+  const [platform, setPlatform] = useState("Instagram");
+  const [month, setMonth] = useState("next month");
+  const submit = () => { if (niche.trim()) onRun({ niche, platform, month }); };
+  return (
+    <div className="space-y-4">
+      <Field label="Business Niche *"><input value={niche} onChange={e => setNiche(e.target.value)} onKeyDown={e => e.key === "Enter" && submit()} placeholder="e.g. Personal Finance, Food Blog, E-commerce" className={inputCls} /></Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Platform"><select value={platform} onChange={e => setPlatform(e.target.value)} className={selectCls}>{["Instagram","TikTok","LinkedIn","YouTube","Twitter / X","Facebook"].map(p => <option key={p}>{p}</option>)}</select></Field>
+        <Field label="Month"><input value={month} onChange={e => setMonth(e.target.value)} placeholder="e.g. January 2025" className={inputCls} /></Field>
+      </div>
+      <button onClick={submit} disabled={loading || !niche.trim()} className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+        {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Generating…</> : <><Sparkles className="w-4 h-4" />Generate Calendar</>}
+      </button>
+    </div>
+  );
+}
+
+const TYPE_COLORS: Record<string, string> = {
+  Hook: "bg-yellow-500/10 text-yellow-400",
+  Tutorial: "bg-green-500/10 text-green-400",
+  Story: "bg-blue-500/10 text-blue-400",
+  CTA: "bg-red-500/10 text-red-400",
+  Testimonial: "bg-pink-500/10 text-pink-400",
+  Educational: "bg-purple-500/10 text-purple-400",
+  "Behind-the-Scenes": "bg-orange-500/10 text-orange-400",
+  "Q&A": "bg-cyan-500/10 text-cyan-400",
+  Promotional: "bg-indigo-500/10 text-indigo-400",
+  Trending: "bg-rose-500/10 text-rose-400",
+};
+
+function CalendarOutput({ items }: { items: StreamItem[] }) {
+  return (
+    <div className="space-y-2">
+      {items.map((item, i) => {
+        const typeKey = item.type as string;
+        const colorCls = TYPE_COLORS[typeKey] ?? "bg-zinc-500/10 text-zinc-400";
+        return (
+          <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.02 }}
+            className="bg-zinc-900/60 border border-white/5 rounded-xl p-4 flex items-start gap-4 hover:border-white/10 transition-colors">
+            <div className="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center flex-shrink-0 font-black text-sm text-zinc-400">
+              {String(item.day).padStart(2, "0")}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                <span className="text-xs text-zinc-600 font-medium">{item.dayOfWeek as string}</span>
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${colorCls}`}>{item.type as string}</span>
+                <span className="text-xs text-zinc-600">{item.bestTime as string}</span>
+              </div>
+              <p className="text-sm font-semibold text-white mb-0.5">{item.idea as string}</p>
+              <p className="text-xs text-zinc-500 truncate">{item.caption as string}</p>
+            </div>
+            <CopyBtn text={`Day ${item.day} — ${item.type}\n${item.idea}\n${item.caption}`} />
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── BRAND VOICE ─────────────────────────────────────────────────────────────
+const BRAND_VOICE_KEY = "cf_brand_voice";
+
+function BrandVoiceForm({ onRun, loading }: { onRun: (i: Record<string, string>) => void; loading: boolean }) {
+  const [brand, setBrand] = useState("");
+  const [industry, setIndustry] = useState("");
+  const [values, setValues] = useState("");
+  const [audience, setAudience] = useState("");
+  const submit = () => { if (brand.trim() && industry.trim()) onRun({ brand, industry, values, audience }); };
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Brand Name *"><input value={brand} onChange={e => setBrand(e.target.value)} placeholder="e.g. FitLife Pro" className={inputCls} /></Field>
+        <Field label="Industry *"><input value={industry} onChange={e => setIndustry(e.target.value)} placeholder="e.g. Health & Wellness" className={inputCls} /></Field>
+      </div>
+      <Field label="Core Values"><input value={values} onChange={e => setValues(e.target.value)} placeholder="e.g. authenticity, empowerment, simplicity" className={inputCls} /></Field>
+      <Field label="Target Audience"><input value={audience} onChange={e => setAudience(e.target.value)} placeholder="e.g. women 25-40 interested in fitness" className={inputCls} /></Field>
+      <button onClick={submit} disabled={loading || !brand.trim() || !industry.trim()} className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+        {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Building brand voice…</> : <><Sparkles className="w-4 h-4" />Generate Brand Voice Guide</>}
+      </button>
+    </div>
+  );
+}
+
+function BrandVoiceOutput({ items, onSave }: { items: StreamItem[]; onSave: () => void }) {
+  const isExample = (s: string) => s.toLowerCase().includes("example") || s.toLowerCase().includes("subject");
+  return (
+    <div className="space-y-4">
+      {items.length > 0 && (
+        <button onClick={onSave} className="flex items-center gap-2 text-xs font-bold text-violet-400 bg-violet-500/10 border border-violet-500/20 px-3 py-1.5 rounded-full hover:bg-violet-500/20 transition-colors">
+          <Download className="w-3 h-3" />Save to Profile
+        </button>
+      )}
+      {items.map((item, i) => (
+        <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
+          className={`border rounded-2xl p-5 ${isExample(item.section as string) ? "bg-violet-500/5 border-violet-500/20" : "bg-zinc-900/60 border-white/5"}`}>
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-bold text-violet-400 bg-violet-500/10 px-2.5 py-1 rounded-full">{item.section as string}</span>
+            <CopyBtn text={item.content as string} />
+          </div>
+          <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">{item.content as string}</p>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+// ─── HASHTAGS ─────────────────────────────────────────────────────────────────
+function HashtagsForm({ onRun, loading }: { onRun: (i: Record<string, string>) => void; loading: boolean }) {
+  const [niche, setNiche] = useState("");
+  const [platform, setPlatform] = useState("Instagram");
+  const [count, setCount] = useState("50");
+  const submit = () => { if (niche.trim()) onRun({ niche, platform, count }); };
+  return (
+    <div className="space-y-4">
+      <Field label="Niche / Topic *"><input value={niche} onChange={e => setNiche(e.target.value)} onKeyDown={e => e.key === "Enter" && submit()} placeholder="e.g. Vegan Cooking, Crypto Trading, Travel" className={inputCls} /></Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Platform"><select value={platform} onChange={e => setPlatform(e.target.value)} className={selectCls}>{["Instagram","TikTok","LinkedIn","Twitter / X","YouTube"].map(p => <option key={p}>{p}</option>)}</select></Field>
+        <Field label="Total Count"><select value={count} onChange={e => setCount(e.target.value)} className={selectCls}>{["30","50","80","100"].map(c => <option key={c}>{c}</option>)}</select></Field>
+      </div>
+      <button onClick={submit} disabled={loading || !niche.trim()} className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+        {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Researching…</> : <><Sparkles className="w-4 h-4" />Generate Hashtags</>}
+      </button>
+    </div>
+  );
+}
+
+const CAT_COLORS: Record<string, string> = {
+  "Mega": "bg-red-500/10 text-red-400 border-red-500/20",
+  "Large": "bg-orange-500/10 text-orange-400 border-orange-500/20",
+  "Medium": "bg-amber-500/10 text-amber-400 border-amber-500/20",
+  "Small": "bg-green-500/10 text-green-400 border-green-500/20",
+  "Micro": "bg-blue-500/10 text-blue-400 border-blue-500/20",
+  "Community": "bg-violet-500/10 text-violet-400 border-violet-500/20",
+};
+
+function HashtagsOutput({ items }: { items: StreamItem[] }) {
+  return (
+    <div className="space-y-5">
+      {items.map((item, i) => {
+        const cat = (item.category as string) ?? "";
+        const key = Object.keys(CAT_COLORS).find(k => cat.startsWith(k)) ?? "Community";
+        const cls = CAT_COLORS[key];
+        const tags = Array.isArray(item.hashtags) ? item.hashtags as string[] : [];
+        const allTags = tags.join(" ");
+        return (
+          <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
+            className="bg-zinc-900/60 border border-white/5 rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-1">
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${cls}`}>{cat}</span>
+              <CopyBtn text={allTags} />
+            </div>
+            <p className="text-xs text-zinc-600 mb-3">{item.description as string}</p>
+            <div className="flex flex-wrap gap-2">
+              {tags.map((tag, j) => (
+                <button key={j} onClick={() => navigator.clipboard.writeText(tag)}
+                  className="text-xs bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded-full text-zinc-300 font-medium transition-colors">
+                  {tag}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── REPURPOSE ────────────────────────────────────────────────────────────────
+const PLATFORM_COLORS: Record<string, string> = {
+  Instagram: "text-pink-400 bg-pink-500/10 border-pink-500/20",
+  LinkedIn: "text-blue-400 bg-blue-500/10 border-blue-500/20",
+  TikTok: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
+  "X (Twitter)": "text-zinc-300 bg-white/5 border-white/10",
+};
+
+function RepurposeForm({ onRun, loading }: { onRun: (i: Record<string, string>) => void; loading: boolean }) {
+  const [content, setContent] = useState("");
+  const [contentType, setContentType] = useState("blog post");
+  const [platforms, setPlatforms] = useState(["Instagram", "LinkedIn", "TikTok", "X (Twitter)"]);
+  const toggle = (p: string) => setPlatforms(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p]);
+  const submit = () => { if (content.trim() && platforms.length) onRun({ content, contentType, platforms: platforms.join(",") }); };
+  return (
+    <div className="space-y-4">
+      <Field label="Content Type"><select value={contentType} onChange={e => setContentType(e.target.value)} className={selectCls}>{["blog post","video transcript","podcast notes","tweet / post","email newsletter"].map(t => <option key={t}>{t}</option>)}</select></Field>
+      <Field label="Paste Your Content *">
+        <textarea value={content} onChange={e => setContent(e.target.value)} rows={6} placeholder="Paste your blog post, video transcript, or any content here…" className={inputCls + " resize-none"} />
+      </Field>
+      <Field label="Target Platforms">
+        <div className="flex flex-wrap gap-2 mt-1">
+          {["Instagram", "LinkedIn", "TikTok", "X (Twitter)"].map(p => (
+            <button key={p} onClick={() => toggle(p)} type="button"
+              className={`text-xs font-bold px-3 py-1.5 rounded-full border transition-all ${platforms.includes(p) ? "bg-white text-black border-white" : "bg-transparent text-zinc-400 border-white/20 hover:border-white/40"}`}>
+              {p}
+            </button>
+          ))}
+        </div>
+      </Field>
+      <button onClick={submit} disabled={loading || !content.trim() || platforms.length === 0} className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+        {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Repurposing…</> : <><Repeat className="w-4 h-4" />Repurpose Content</>}
+      </button>
+    </div>
+  );
+}
+
+function RepurposeOutput({ items }: { items: StreamItem[] }) {
+  return (
+    <div className="space-y-4">
+      {items.map((item, i) => {
+        const p = item.platform as string;
+        const key = Object.keys(PLATFORM_COLORS).find(k => p.includes(k)) ?? "Instagram";
+        const cls = PLATFORM_COLORS[key];
+        return (
+          <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
+            className="bg-zinc-900/60 border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-colors">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${cls}`}>{p}</span>
+                <span className="text-xs text-zinc-600">{item.format as string}</span>
+              </div>
+              <CopyBtn text={item.content as string} />
+            </div>
+            <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">{item.content as string}</p>
+            {item.tips && <p className="text-xs text-zinc-600 mt-3 pt-3 border-t border-white/5">💡 {item.tips as string}</p>}
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Tool Form/Output map ─────────────────────────────────────────────────────
+function ToolForm({ toolId, onRun, loading }: { toolId: ToolId; onRun: (i: Record<string, string>) => void; loading: boolean }) {
+  switch (toolId) {
+    case "captions":    return <CaptionsFormFixed onRun={onRun} loading={loading} />;
+    case "youtube":     return <YoutubeForm onRun={onRun} loading={loading} />;
+    case "seo-blog":    return <SeoBlogForm onRun={onRun} loading={loading} />;
+    case "calendar":    return <CalendarForm onRun={onRun} loading={loading} />;
+    case "brand-voice": return <BrandVoiceForm onRun={onRun} loading={loading} />;
+    case "hashtags":    return <HashtagsForm onRun={onRun} loading={loading} />;
+    case "repurpose":   return <RepurposeForm onRun={onRun} loading={loading} />;
+  }
+}
+
+function ToolOutput({ toolId, items, onSaveBrandVoice }: { toolId: ToolId; items: StreamItem[]; onSaveBrandVoice: () => void }) {
+  switch (toolId) {
+    case "captions":    return <CaptionsOutput items={items} />;
+    case "youtube":     return <YoutubeOutput items={items} />;
+    case "seo-blog":    return <SeoBlogOutput items={items} />;
+    case "calendar":    return <CalendarOutput items={items} />;
+    case "brand-voice": return <BrandVoiceOutput items={items} onSave={onSaveBrandVoice} />;
+    case "hashtags":    return <HashtagsOutput items={items} />;
+    case "repurpose":   return <RepurposeOutput items={items} />;
+  }
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
+export default function Tools() {
+  const [, setLocation] = useLocation();
+  const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+  const initialTab = (params.get("tab") as ToolId) ?? "captions";
+  const validTab = TOOLS.find(t => t.id === initialTab) ? initialTab : "captions";
+
+  const [activeTab, setActiveTab] = useState<ToolId>(validTab);
+  const { items, loading, done, error, run, reset } = useStream();
+
+  const activeTool = TOOLS.find(t => t.id === activeTab)!;
+
+  useEffect(() => { reset(); }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleTabChange = (id: ToolId) => {
+    setActiveTab(id);
+    window.history.replaceState(null, "", `?tab=${id}`);
+  };
+
+  const handleSaveBrandVoice = () => {
+    if (items.length) {
+      localStorage.setItem(BRAND_VOICE_KEY, JSON.stringify({ items, savedAt: new Date().toISOString() }));
+    }
+  };
+
+  const copyAll = () => {
+    const text = items.map(item =>
+      Object.entries(item).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`).join("\n")
+    ).join("\n\n---\n\n");
+    navigator.clipboard.writeText(text);
+  };
+
+  return (
+    <div className="min-h-screen bg-black text-white flex flex-col">
+      {/* Header */}
+      <header className="flex items-center justify-between px-6 py-5 border-b border-white/10 flex-shrink-0">
+        <div className="flex items-center gap-4">
+          <button onClick={() => setLocation("/")} className="w-9 h-9 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center hover:bg-zinc-800 transition-colors">
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 bg-white rounded-lg flex items-center justify-center">
+              <Zap className="text-black w-3.5 h-3.5" />
+            </div>
+            <span className="font-extrabold">ContentForge AI</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {items.length > 0 && !loading && (
+            <button onClick={copyAll} className="flex items-center gap-1.5 text-xs font-semibold border border-white/10 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors">
+              <Copy className="w-3.5 h-3.5" />Copy All
+            </button>
+          )}
+          <button onClick={() => setLocation("/pricing")} className="flex items-center gap-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-500 px-3 py-1.5 rounded-lg transition-colors">
+            <Crown className="w-3.5 h-3.5" />Upgrade
+          </button>
+        </div>
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
+        {/* Sidebar — desktop */}
+        <aside className="hidden md:flex flex-col w-56 border-r border-white/10 p-4 flex-shrink-0 gap-1">
+          {TOOLS.map(tool => {
+            const Icon = tool.icon;
+            const active = activeTab === tool.id;
+            return (
+              <button key={tool.id} onClick={() => handleTabChange(tool.id)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-left transition-all ${active ? `${tool.bg} ${tool.color} ring-1 ${tool.ring}` : "text-zinc-400 hover:text-white hover:bg-white/5"}`}>
+                <Icon className={`w-4 h-4 flex-shrink-0 ${active ? tool.color : ""}`} />
+                <span>{tool.label}</span>
+              </button>
+            );
+          })}
+        </aside>
+
+        {/* Mobile tabs */}
+        <div className="md:hidden flex border-b border-white/10 px-4 overflow-x-auto scrollbar-none flex-shrink-0 absolute top-[61px] left-0 right-0 bg-black z-10">
+          {TOOLS.map(tool => {
+            const Icon = tool.icon;
+            const active = activeTab === tool.id;
+            return (
+              <button key={tool.id} onClick={() => handleTabChange(tool.id)}
+                className={`flex items-center gap-1.5 px-3 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition-colors flex-shrink-0 ${active ? `${tool.color} border-current` : "text-zinc-500 border-transparent hover:text-zinc-300"}`}>
+                <Icon className="w-3.5 h-3.5" />{tool.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main content */}
+        <main className="flex-1 overflow-y-auto md:mt-0 mt-12">
+          <div className="max-w-4xl mx-auto px-6 py-8">
+            {/* Tool header */}
+            <div className="flex items-center gap-3 mb-6">
+              <div className={`w-10 h-10 ${activeTool.bg} rounded-xl flex items-center justify-center`}>
+                {(() => { const Icon = activeTool.icon; return <Icon className={`w-5 h-5 ${activeTool.color}`} />; })()}
+              </div>
+              <div>
+                <h1 className="text-xl font-extrabold">{activeTool.label}</h1>
+                <p className="text-xs text-zinc-500">Powered by AI</p>
+              </div>
+              {items.length > 0 && (
+                <button onClick={reset} className="ml-auto flex items-center gap-1.5 text-xs text-zinc-500 hover:text-white border border-white/10 px-3 py-1.5 rounded-lg transition-colors">
+                  <RefreshCw className="w-3 h-3" />Reset
+                </button>
+              )}
+            </div>
+
+            {/* Two-column layout on desktop when results exist */}
+            <div className={`${items.length > 0 ? "md:grid md:grid-cols-[340px_1fr] md:gap-6" : ""}`}>
+              {/* Form */}
+              <div className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-6 md:mb-0 md:self-start md:sticky md:top-4">
+                <AnimatePresence mode="wait">
+                  <motion.div key={activeTab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+                    <ToolForm toolId={activeTab} onRun={(inputs) => run(activeTab, inputs)} loading={loading} />
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Output */}
+              <div>
+                {error && <ErrorBanner msg={error} />}
+
+                {loading && items.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-20 text-zinc-600">
+                    <Loader2 className="w-10 h-10 animate-spin mb-4" />
+                    <p className="font-medium">AI is generating…</p>
+                  </div>
+                )}
+
+                {!loading && items.length === 0 && !error && <EmptyState tool={activeTool} />}
+
+                {items.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <p className="text-sm text-zinc-500">
+                        {loading ? `Generating… ${items.length} items` : `${items.length} items generated`}
+                      </p>
+                      {done && <span className="text-xs text-green-400 bg-green-400/10 border border-green-400/20 px-2.5 py-1 rounded-full font-semibold">Complete</span>}
+                    </div>
+                    {loading && (
+                      <div className="h-0.5 bg-zinc-900 rounded-full mb-4 overflow-hidden">
+                        <motion.div className="h-full bg-white rounded-full" animate={{ width: "80%" }} transition={{ duration: 2, repeat: Infinity, repeatType: "reverse" }} />
+                      </div>
+                    )}
+                    <AnimatePresence mode="wait">
+                      <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                        <ToolOutput toolId={activeTab} items={items} onSaveBrandVoice={handleSaveBrandVoice} />
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
