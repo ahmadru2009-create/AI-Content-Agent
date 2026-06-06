@@ -6,9 +6,9 @@ import { z } from "zod";
 const router = Router();
 
 const PLAN_AMOUNTS: Record<string, number> = {
-  starter: 999,
-  pro: 1999,
-  agency: 2999,
+  starter: 199,
+  pro: 499,
+  agency: 999,
 };
 
 const SubmitSchema = z.object({

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -9,9 +9,9 @@ import {
 const WHATSAPP_NUMBER = "919760231977";
 
 const PLANS = [
-  { id: "starter", label: "Starter",  price: "₹999",   icon: Rocket,   color: "text-blue-400",   bg: "bg-blue-500/10",   border: "border-blue-500/20"   },
-  { id: "pro",     label: "Pro",       price: "₹1,999", icon: Crown,    color: "text-violet-400", bg: "bg-violet-500/10", border: "border-violet-500/20" },
-  { id: "agency",  label: "Agency",    price: "₹2,999", icon: Building2,color: "text-amber-400",  bg: "bg-amber-500/10",  border: "border-amber-500/20"  },
+  { id: "starter", label: "Starter",  price: "₹199",  icon: Rocket,    color: "text-blue-400",   bg: "bg-blue-500/10",   border: "border-blue-500/20"   },
+  { id: "pro",     label: "Pro",       price: "₹499",  icon: Crown,     color: "text-violet-400", bg: "bg-violet-500/10", border: "border-violet-500/20" },
+  { id: "agency",  label: "Agency",    price: "₹999",  icon: Building2, color: "text-amber-400",  bg: "bg-amber-500/10",  border: "border-amber-500/20"  },
 ];
 
 interface FormData {
@@ -111,7 +111,6 @@ function SuccessScreen({ data, submissionId }: { data: FormData; submissionId: s
         Thank you, <span className="text-white font-semibold">{data.name}</span>! We'll activate your account within minutes.
       </motion.p>
 
-      {/* Submission ID */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }}
         className="w-full max-w-sm bg-violet-500/10 border border-violet-500/20 rounded-2xl p-4 mb-4 text-left">
         <p className="text-xs text-zinc-500 uppercase tracking-widest font-semibold mb-2">Your Submission ID (save this)</p>
@@ -124,7 +123,6 @@ function SuccessScreen({ data, submissionId }: { data: FormData; submissionId: s
         </div>
       </motion.div>
 
-      {/* Summary */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}
         className="w-full max-w-sm bg-zinc-900 border border-white/10 rounded-2xl p-5 text-left mb-6 space-y-3">
         {[
@@ -172,8 +170,6 @@ export default function Confirm() {
     setForm((f) => ({ ...f, [key]: value }));
     if (touched[key]) setErrors((e) => ({ ...e, [key]: validate({ ...form, [key]: value })[key] }));
   };
-
-  const touch = (key: keyof FormData) => () => setTouched((t) => ({ ...t, [key]: true }));
 
   const handleSubmit = async () => {
     const allTouched = Object.fromEntries(
@@ -263,7 +259,6 @@ export default function Confirm() {
                     <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-red-400 text-xs font-medium mt-1.5 pl-1">{errors.plan}</motion.p>
                   )}
                 </AnimatePresence>
-                {/* Plan preview */}
                 <AnimatePresence>
                   {selectedPlan && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden mt-3">

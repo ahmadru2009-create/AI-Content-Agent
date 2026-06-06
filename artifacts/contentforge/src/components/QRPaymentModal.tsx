@@ -14,9 +14,9 @@ const WHATSAPP_NUMBER = "919760231977";
 const WHATSAPP_MESSAGE = "Hi! I'm interested in ContentForge AI. Can you help me get started?";
 
 const PLAN_AMOUNTS: Record<string, number> = {
-  starter: 999,
-  pro: 1999,
-  agency: 2999,
+  starter: 199,
+  pro:     499,
+  agency:  999,
 };
 
 const PLAN_ICONS: Record<string, React.ReactNode> = {
@@ -63,14 +63,11 @@ function UpiQRCode({ planId, amount }: { planId: string; amount: number }) {
         <div className="p-3 bg-white rounded-2xl shadow-[0_0_50px_rgba(139,92,246,0.3)]">
           <QRCode value={upiUrl} size={192} bgColor="#ffffff" fgColor="#000000" level="M" />
         </div>
-        <div className="flex items-center gap-3">
-          <CopyBtn text={upiId} label={`UPI: ${upiId}`} />
-        </div>
+        <CopyBtn text={upiId} label={`UPI: ${upiId}`} />
       </div>
     );
   }
 
-  // Fallback to static QR image when UPI ID not configured
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="p-3 bg-white rounded-2xl shadow-[0_0_50px_rgba(139,92,246,0.3)]">
@@ -100,7 +97,7 @@ export function QRPaymentModal({
     setTimeout(() => navigate(`/confirm?plan=${plan?.id}`), 120);
   };
 
-  const amount = plan ? PLAN_AMOUNTS[plan.id] : 0;
+  const amount = plan ? (PLAN_AMOUNTS[plan.id] ?? 0) : 0;
   const colorCls = plan ? (PLAN_COLORS[plan.id] ?? PLAN_COLORS["pro"]) : "";
 
   return (
@@ -140,7 +137,10 @@ export function QRPaymentModal({
                 {PLAN_ICONS[plan.id]}
                 {plan.name} Plan
               </div>
-              <div className="text-4xl font-black mb-1">{plan.price}<span className="text-lg text-zinc-500 font-medium">{plan.period}</span></div>
+              <div className="text-4xl font-black mb-1">
+                {plan.price}
+                <span className="text-lg text-zinc-500 font-medium">{plan.period}</span>
+              </div>
               <p className="text-zinc-500 text-sm">Scan QR · Amount auto-fills · Pay instantly</p>
             </div>
 
@@ -158,7 +158,9 @@ export function QRPaymentModal({
             <div className="flex justify-center mb-4">
               <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/20 rounded-full px-4 py-2">
                 <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                <span className="text-green-400 font-bold text-sm">₹{amount.toLocaleString("en-IN")} auto-fills on scan</span>
+                <span className="text-green-400 font-bold text-sm">
+                  ₹{amount.toLocaleString("en-IN")} auto-fills on scan
+                </span>
               </div>
             </div>
 

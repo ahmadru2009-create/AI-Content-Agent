@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import {
   setSubscription, clearSubscription, getSubscription, getDaysRemaining,
-  PLAN_LABELS, PLAN_PRICES, PLAN_COLORS, PLAN_TOOLS,
+  getUsage, PLAN_LABELS, PLAN_PRICES, PLAN_COLORS, PLAN_TOOLS, PLAN_LIMITS,
   type PlanId, type Subscription,
 } from "../lib/subscription";
 
@@ -22,6 +22,7 @@ const TOOL_NAMES: Record<string, string> = {
 };
 
 const PLAN_ICONS: Record<PlanId, React.ElementType> = {
+  free:    Zap,
   starter: Rocket,
   pro:     Crown,
   agency:  Building2,
@@ -71,7 +72,7 @@ export default function Dashboard() {
       // If approved, save to localStorage
       if (data.status === "approved" && data.plan && data.expiresAt) {
         const sub: Subscription = {
-          plan: data.plan as PlanId,
+          plan: data.plan as import("../lib/subscription").PaidPlanId,
           email: e,
           expiresAt: data.expiresAt,
           activatedAt: data.activatedAt ?? new Date().toISOString(),
@@ -187,6 +188,69 @@ export default function Dashboard() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Usage this period */}
+        {(() => {
+          const plan: PlanId = activeSub ? (activeSub.plan as PlanId) : "free";
+          const isUnlimited = plan === "agency";
+          const limit = isUnlimited ? Infinity : (PLAN_LIMITS[plan] ?? 1);
+          const usage = getUsage(plan);
+          const used = usage.count;
+          const remaining = isUnlimited ? Infinity : Math.max(0, limit - used);
+          const pct = isUnlimited ? 5 : Math.min(100, (used / Math.max(limit, 1)) * 100);
+          const cols = PLAN_COLORS[plan];
+          const isMonthly = plan !== "free";
+          const periodLabel = isMonthly
+            ? `${new Date().toLocaleString("en-IN", { month: "long" })} ${new Date().getFullYear()}`
+            : "Lifetime";
+          const barColor = pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-amber-400" : "bg-green-400";
+          return (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
+              className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="font-bold text-lg">Content Usage</h2>
+                  <p className="text-zinc-500 text-sm">{periodLabel}{isMonthly ? " · Resets monthly" : " · One-time"}</p>
+                </div>
+                {isUnlimited ? (
+                  <span className={`text-xs font-bold px-3 py-1.5 rounded-full border ${cols.bg} ${cols.border} ${cols.text}`}>
+                    Unlimited
+                  </span>
+                ) : (
+                  <span className={`text-xs font-bold px-3 py-1.5 rounded-full border ${remaining === 0 ? "bg-red-500/10 border-red-500/20 text-red-400" : `${cols.bg} ${cols.border} ${cols.text}`}`}>
+                    {remaining === 0 ? "Limit reached" : `${remaining} left`}
+                  </span>
+                )}
+              </div>
+
+              {!isUnlimited && (
+                <>
+                  <div className="h-3 bg-zinc-900 rounded-full overflow-hidden mb-3">
+                    <div className={`h-full rounded-full transition-all duration-700 ${barColor}`} style={{ width: `${pct}%` }} />
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-zinc-400 font-semibold">{used} generations used</span>
+                    <span className="text-zinc-600">{limit} total{isMonthly ? "/month" : ""}</span>
+                  </div>
+                </>
+              )}
+
+              {isUnlimited && (
+                <div className="flex items-center gap-3 text-sm text-zinc-400">
+                  <Zap className="w-4 h-4 text-amber-400" />
+                  <span>You have unlimited generations — <span className="font-bold text-white">{used} generated</span> so far</span>
+                </div>
+              )}
+
+              {!activeSub && remaining === 0 && (
+                <button onClick={() => setLocation("/pricing")}
+                  className="mt-4 w-full flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white py-3 rounded-xl font-bold text-sm transition-colors">
+                  <Crown className="w-4 h-4" />Upgrade to Get More Generations
+                </button>
+              )}
+            </motion.div>
+          );
+        })()}
 
         {/* Check status form */}
         <div className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-6">
