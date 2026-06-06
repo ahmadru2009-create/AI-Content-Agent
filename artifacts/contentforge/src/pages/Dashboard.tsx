@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
+import { useUser, useClerk } from "@clerk/react";
 import {
-  Zap, ArrowLeft, Mail, Loader2, CheckCircle2, Crown, Rocket, Building2,
+  Zap, ArrowLeft, Loader2, CheckCircle2, Crown, Rocket, Building2,
   Clock, AlertCircle, XCircle, Shield, Lock, Unlock, RefreshCw,
+  LogOut, User, Calendar, TrendingUp, Sparkles,
 } from "lucide-react";
 import {
   setSubscription, clearSubscription, getSubscription, getDaysRemaining,
@@ -12,13 +14,15 @@ import {
   type PlanId, type Subscription,
 } from "../lib/subscription";
 
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
 const TOOL_NAMES: Record<string, string> = {
-  captions:    "Social Media Captions",
-  hashtags:    "Hashtag Generator",
-  youtube:     "YouTube Scripts",
-  calendar:    "Content Calendar",
-  repurpose:   "Repurposing Engine",
-  "seo-blog":  "SEO Blog Writer",
+  captions:     "Caption Generator",
+  hashtags:     "Hashtag Generator",
+  youtube:      "YouTube Scripts",
+  calendar:     "Content Calendar",
+  repurpose:    "Repurposing Engine",
+  "seo-blog":   "SEO Blog Writer",
   "brand-voice":"Brand Voice System",
 };
 
@@ -38,6 +42,8 @@ interface StatusResponse {
   activatedAt?: string;
   daysRemaining?: number;
   adminNote?: string;
+  accessToken?: string;
+  usageCount?: number;
 }
 
 function DaysBar({ days }: { days: number }) {
@@ -50,65 +56,91 @@ function DaysBar({ days }: { days: number }) {
   );
 }
 
+function Avatar({ name, email }: { name: string; email: string }) {
+  const initials = name
+    ? name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase()
+    : email.slice(0, 2).toUpperCase();
+  return (
+    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-600 to-violet-800 flex items-center justify-center text-white font-extrabold text-xl flex-shrink-0">
+      {initials}
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const [, setLocation] = useLocation();
-  const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [status, setStatus] = useState<StatusResponse | null>(null);
+  const { user, isLoaded } = useUser();
+  const { signOut } = useClerk();
 
-  // Load existing subscription from localStorage on mount
-  const [localSub, setLocalSub] = useState<Subscription | null>(() => getSubscription());
+  const [loading, setLoading]       = useState(false);
+  const [error, setError]           = useState("");
+  const [status, setStatus]         = useState<StatusResponse | null>(null);
+  const [autoChecked, setAutoChecked] = useState(false);
+  const [localSub, setLocalSub]     = useState<Subscription | null>(() => getSubscription());
 
-  const check = async (emailToCheck?: string) => {
-    const e = (emailToCheck ?? email).trim().toLowerCase();
-    if (!e) { setError("Please enter your email address"); return; }
+  const check = async (emailArg?: string) => {
+    const e = (emailArg ?? user?.primaryEmailAddress?.emailAddress ?? "").trim().toLowerCase();
+    if (!e) return;
     setLoading(true); setError(""); setStatus(null);
     try {
       const res = await fetch(`/api/payments/check?email=${encodeURIComponent(e)}`);
       const data = await res.json() as StatusResponse & { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Failed to check status");
+      if (!res.ok) {
+        if (res.status === 404) { setStatus(null); return; }
+        throw new Error(data.error ?? "Failed to check status");
+      }
       setStatus(data);
-
-      // If approved, save to localStorage and store access token for server-side enforcement
       if (data.status === "approved" && data.plan && data.expiresAt) {
         const sub: Subscription = {
           plan: data.plan as import("../lib/subscription").PaidPlanId,
           email: e,
           expiresAt: data.expiresAt,
           activatedAt: data.activatedAt ?? new Date().toISOString(),
-          name: data.name ?? "",
+          name: data.name ?? user?.fullName ?? "",
           submissionId: data.submissionId ?? "",
         };
         setSubscription(sub);
         setLocalSub(sub);
-        // Store server-issued access token so API calls are server-validated
-        if ((data as StatusResponse & { accessToken?: string }).accessToken) {
-          setAccessToken((data as StatusResponse & { accessToken?: string }).accessToken!);
-        }
+        if (data.accessToken) setAccessToken(data.accessToken);
       }
     } catch (err) {
-      setError((err as Error).message);
+      if (!autoChecked) setError((err as Error).message);
     } finally {
       setLoading(false);
+      setAutoChecked(true);
     }
   };
 
-  const logout = () => {
+  // Auto-fetch when Clerk user loads
+  useEffect(() => {
+    if (isLoaded && user?.primaryEmailAddress?.emailAddress && !autoChecked) {
+      void check(user.primaryEmailAddress.emailAddress);
+    }
+  }, [isLoaded, user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleSignOut = async () => {
     clearSubscription();
     clearAccessToken();
-    setLocalSub(null);
-    setStatus(null);
-    setEmail("");
+    await signOut({ redirectUrl: basePath || "/" });
   };
 
-  // Show saved subscription first
   const activeSub = localSub;
+  const userEmail = user?.primaryEmailAddress?.emailAddress ?? "";
+  const userName  = user?.fullName ?? user?.firstName ?? "";
+  const memberSince = user?.createdAt ? new Date(user.createdAt).toLocaleDateString("en-IN", { month: "long", year: "numeric" }) : "";
+
+  if (!isLoaded) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-zinc-600" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-black text-white">
       <div className="max-w-xl mx-auto px-5 py-8">
-        <header className="flex items-center gap-4 mb-10">
+        <header className="flex items-center gap-4 mb-8">
           <button onClick={() => setLocation("/")} className="w-10 h-10 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center hover:bg-zinc-800 transition-colors shrink-0">
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -116,17 +148,39 @@ export default function Dashboard() {
             <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center shrink-0"><Zap className="text-black w-4 h-4" /></div>
             <span className="font-extrabold text-lg">ContentForge AI</span>
           </div>
+          <button onClick={handleSignOut} className="ml-auto flex items-center gap-1.5 text-xs text-zinc-500 hover:text-white border border-white/10 hover:border-white/20 px-3 py-1.5 rounded-lg transition-colors">
+            <LogOut className="w-3.5 h-3.5" />Sign out
+          </button>
         </header>
 
-        <div className="mb-8">
-          <h1 className="text-3xl font-extrabold tracking-tight mb-2">My Subscription</h1>
-          <p className="text-zinc-400">Check your plan, access level, and days remaining.</p>
-        </div>
+        {/* User profile card */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-4">
+          <div className="flex items-start gap-4">
+            <Avatar name={userName} email={userEmail} />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                <h1 className="font-extrabold text-xl leading-tight truncate">{userName || "Welcome!"}</h1>
+                {activeSub && (
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${PLAN_COLORS[activeSub.plan as PlanId].bg} ${PLAN_COLORS[activeSub.plan as PlanId].border} ${PLAN_COLORS[activeSub.plan as PlanId].text}`}>
+                    {PLAN_LABELS[activeSub.plan as PlanId]}
+                  </span>
+                )}
+              </div>
+              <p className="text-zinc-500 text-sm truncate">{userEmail}</p>
+              {memberSince && (
+                <div className="flex items-center gap-1.5 mt-2">
+                  <Calendar className="w-3 h-3 text-zinc-600" />
+                  <span className="text-xs text-zinc-600">Member since {memberSince}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </motion.div>
 
-        {/* Active subscription card */}
+        {/* Subscription card */}
         <AnimatePresence>
           {activeSub && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
               {(() => {
                 const plan = activeSub.plan as PlanId;
                 const cols = PLAN_COLORS[plan];
@@ -136,8 +190,7 @@ export default function Dashboard() {
 
                 return (
                   <div className={`border rounded-3xl p-6 ${cols.bg} ${cols.border}`}>
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center justify-between mb-5">
                       <div className="flex items-center gap-3">
                         <div className={`w-12 h-12 ${cols.bg} rounded-2xl flex items-center justify-center border ${cols.border}`}>
                           <Icon className={`w-6 h-6 ${cols.text}`} />
@@ -145,18 +198,16 @@ export default function Dashboard() {
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-extrabold text-xl text-white">{PLAN_LABELS[plan]}</span>
-                            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${cols.bg} ${cols.text} border ${cols.border}`}>
-                              <Shield className="w-3 h-3 inline mr-1" />Active
+                            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${cols.bg} ${cols.text} border ${cols.border} flex items-center gap-1`}>
+                              <Shield className="w-3 h-3" />Active
                             </span>
                           </div>
                           <span className="text-zinc-400 text-sm">{PLAN_PRICES[plan]}/month</span>
                         </div>
                       </div>
-                      <button onClick={logout} className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors">Sign out</button>
                     </div>
 
-                    {/* Days remaining */}
-                    <div className="mb-4">
+                    <div className="mb-5">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5 text-zinc-400" />
@@ -167,7 +218,6 @@ export default function Dashboard() {
                       <DaysBar days={days} />
                     </div>
 
-                    {/* Features */}
                     <div>
                       <p className="text-xs text-zinc-500 uppercase tracking-widest font-semibold mb-3">Your Features</p>
                       <div className="grid grid-cols-2 gap-2">
@@ -184,8 +234,8 @@ export default function Dashboard() {
                     </div>
 
                     {plan !== "agency" && (
-                      <button onClick={() => setLocation("/pricing")} className="mt-4 w-full border border-white/10 hover:border-white/20 rounded-xl py-2.5 text-sm font-semibold transition-colors">
-                        Upgrade for more features
+                      <button onClick={() => setLocation("/pricing")} className="mt-4 w-full border border-white/10 hover:border-white/20 rounded-xl py-2.5 text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+                        <Sparkles className="w-4 h-4" />Upgrade for more features
                       </button>
                     )}
                   </div>
@@ -194,6 +244,25 @@ export default function Dashboard() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* No active subscription */}
+        {!activeSub && !loading && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-4">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center flex-shrink-0">
+                <User className="w-5 h-5 text-zinc-400" />
+              </div>
+              <div>
+                <p className="font-bold">Free Plan</p>
+                <p className="text-zinc-500 text-sm">1 generation — upgrade to unlock full access</p>
+              </div>
+            </div>
+            <button onClick={() => setLocation("/pricing")}
+              className="w-full flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white py-3 rounded-xl font-bold text-sm transition-colors">
+              <Crown className="w-4 h-4" />View Paid Plans
+            </button>
+          </motion.div>
+        )}
 
         {/* Usage this period */}
         {(() => {
@@ -212,16 +281,19 @@ export default function Dashboard() {
           const barColor = pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-amber-400" : "bg-green-400";
           return (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
-              className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-6">
+              className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-4">
               <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h2 className="font-bold text-lg">Content Usage</h2>
-                  <p className="text-zinc-500 text-sm">{periodLabel}{isMonthly ? " · Resets monthly" : " · One-time"}</p>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-zinc-900 flex items-center justify-center flex-shrink-0">
+                    <TrendingUp className="w-5 h-5 text-zinc-400" />
+                  </div>
+                  <div>
+                    <h2 className="font-bold">Content Usage</h2>
+                    <p className="text-zinc-500 text-xs">{periodLabel}{isMonthly ? " · Resets monthly" : " · One-time"}</p>
+                  </div>
                 </div>
                 {isUnlimited ? (
-                  <span className={`text-xs font-bold px-3 py-1.5 rounded-full border ${cols.bg} ${cols.border} ${cols.text}`}>
-                    Unlimited
-                  </span>
+                  <span className={`text-xs font-bold px-3 py-1.5 rounded-full border ${cols.bg} ${cols.border} ${cols.text}`}>Unlimited</span>
                 ) : (
                   <span className={`text-xs font-bold px-3 py-1.5 rounded-full border ${remaining === 0 ? "bg-red-500/10 border-red-500/20 text-red-400" : `${cols.bg} ${cols.border} ${cols.text}`}`}>
                     {remaining === 0 ? "Limit reached" : `${remaining} left`}
@@ -231,8 +303,9 @@ export default function Dashboard() {
 
               {!isUnlimited && (
                 <>
-                  <div className="h-3 bg-zinc-900 rounded-full overflow-hidden mb-3">
-                    <div className={`h-full rounded-full transition-all duration-700 ${barColor}`} style={{ width: `${pct}%` }} />
+                  <div className="h-2.5 bg-zinc-900 rounded-full overflow-hidden mb-3">
+                    <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, delay: 0.2 }}
+                      className={`h-full rounded-full ${barColor}`} />
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-zinc-400 font-semibold">{used} generations used</span>
@@ -244,7 +317,7 @@ export default function Dashboard() {
               {isUnlimited && (
                 <div className="flex items-center gap-3 text-sm text-zinc-400">
                   <Zap className="w-4 h-4 text-amber-400" />
-                  <span>You have unlimited generations — <span className="font-bold text-white">{used} generated</span> so far</span>
+                  <span>Unlimited generations — <span className="font-bold text-white">{used} created</span> so far</span>
                 </div>
               )}
 
@@ -258,36 +331,16 @@ export default function Dashboard() {
           );
         })()}
 
-        {/* Check status form */}
-        <div className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-6">
-          <h2 className="font-bold text-lg mb-1">{activeSub ? "Refresh Status" : "Check Subscription"}</h2>
-          <p className="text-zinc-500 text-sm mb-4">Enter the email you used during payment.</p>
-          <div className="flex gap-3">
-            <div className="flex-1 relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
-              <input value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && check()}
-                type="email" placeholder="you@example.com"
-                className="w-full bg-zinc-900 border border-white/10 focus:border-white/30 rounded-xl pl-10 pr-4 py-3 text-white text-sm placeholder:text-zinc-600 focus:outline-none transition-colors" />
-            </div>
-            <button onClick={() => check()} disabled={loading}
-              className="flex items-center gap-2 bg-white text-black px-4 py-3 rounded-xl font-bold text-sm hover:bg-zinc-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0">
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-              {loading ? "Checking…" : "Check"}
-            </button>
-          </div>
-          {error && <p className="text-red-400 text-sm font-medium mt-2">{error}</p>}
-        </div>
-
-        {/* Status result */}
+        {/* Status results */}
         <AnimatePresence>
-          {status && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+          {status && status.status !== "approved" && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
               {status.status === "pending" && (
                 <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-5 flex items-start gap-4">
                   <AlertCircle className="w-6 h-6 text-amber-400 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold text-amber-400 mb-1">Payment Under Review</p>
-                    <p className="text-zinc-400 text-sm">Your payment is being verified. We'll activate your account on WhatsApp shortly.</p>
+                    <p className="text-zinc-400 text-sm">We're verifying your payment. You'll be notified on WhatsApp once activated — usually within minutes.</p>
                     {status.submissionId && <p className="text-zinc-600 text-xs mt-2 font-mono">ID: {status.submissionId}</p>}
                   </div>
                 </div>
@@ -307,27 +360,57 @@ export default function Dashboard() {
                   <Clock className="w-6 h-6 text-zinc-400 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold text-zinc-300 mb-1">Subscription Expired</p>
-                    <p className="text-zinc-500 text-sm">Your {PLAN_LABELS[status.plan as PlanId] ?? ""} plan has expired. Renew to continue accessing features.</p>
+                    <p className="text-zinc-500 text-sm">Your plan has expired. Renew to continue accessing premium features.</p>
                     <button onClick={() => setLocation("/pricing")} className="text-sm font-bold text-white mt-3 bg-white/10 px-3 py-1.5 rounded-lg hover:bg-white/20 transition-colors">Renew Now</button>
                   </div>
-                </div>
-              )}
-              {status.status === "approved" && (
-                <div className="bg-green-500/10 border border-green-500/20 rounded-2xl p-4 flex items-center gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0" />
-                  <p className="text-green-400 font-semibold text-sm">Subscription loaded! Check your plan card above.</p>
                 </div>
               )}
             </motion.div>
           )}
         </AnimatePresence>
 
-        <div className="mt-8 text-center">
-          <p className="text-zinc-600 text-sm mb-2">Just paid? Submit your transaction ID first.</p>
-          <button onClick={() => setLocation("/confirm")} className="text-sm font-semibold text-zinc-400 hover:text-white border border-white/10 px-4 py-2 rounded-xl transition-colors">
-            Submit Payment → Confirm Page
+        {/* Loading state */}
+        {loading && (
+          <div className="flex items-center justify-center gap-2 py-6 text-zinc-600">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            <span className="text-sm">Checking subscription…</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-red-400 text-sm mb-4">{error}</div>
+        )}
+
+        {/* Quick actions */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+          className="grid grid-cols-2 gap-3 mb-4">
+          <button onClick={() => void check()} disabled={loading}
+            className="flex items-center justify-center gap-2 border border-white/10 hover:border-white/20 rounded-xl py-3 text-sm font-semibold text-zinc-400 hover:text-white transition-all disabled:opacity-50">
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+            Refresh Status
           </button>
-        </div>
+          {!activeSub ? (
+            <button onClick={() => setLocation("/confirm")}
+              className="flex items-center justify-center gap-2 border border-white/10 hover:border-white/20 rounded-xl py-3 text-sm font-semibold text-zinc-400 hover:text-white transition-all">
+              <CheckCircle2 className="w-4 h-4" />Submit Payment
+            </button>
+          ) : (
+            <button onClick={() => setLocation("/tools")}
+              className="flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 rounded-xl py-3 text-sm font-bold text-white transition-colors">
+              <Sparkles className="w-4 h-4" />Open Tools
+            </button>
+          )}
+        </motion.div>
+
+        {/* Footer note for no subscription */}
+        {!activeSub && (
+          <p className="text-zinc-600 text-xs text-center">
+            Already paid?{" "}
+            <button onClick={() => setLocation("/confirm")} className="text-zinc-400 hover:text-white underline transition-colors">
+              Submit payment proof
+            </button>
+          </p>
+        )}
       </div>
     </div>
   );

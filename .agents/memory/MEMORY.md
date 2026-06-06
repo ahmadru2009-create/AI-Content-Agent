@@ -1,0 +1,2 @@
+- [ContentForge Auth Architecture](contentforge-auth.md) — Clerk = identity layer; payment submissions table = subscriptions; bridge is email match on Dashboard load.
+- [Manual UPI Payment Flow](contentforge-upi.md) — PhonePe/GPay/Paytm QR; txnId OR screenshot required; admin approves at /admin → accessToken issued; X-Access-Token header enforces limits server-side.

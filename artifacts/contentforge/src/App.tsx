@@ -1,5 +1,9 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { ClerkProvider, SignIn, SignUp, Show, useClerk } from "@clerk/react";
+import { publishableKeyFromHost } from "@clerk/react/internal";
+import { shadcn } from "@clerk/themes";
+import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from "wouter";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { motion } from "framer-motion";
@@ -14,6 +18,77 @@ import Admin from "@/pages/Admin";
 
 const WHATSAPP_NUMBER = "919760231977";
 const WHATSAPP_MESSAGE = "Hi! I'm interested in ContentForge AI. Can you help me get started?";
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+// REQUIRED — resolves key from hostname so same build serves multiple Clerk domains
+const clerkPubKey = publishableKeyFromHost(
+  window.location.hostname,
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
+);
+
+// REQUIRED — empty in dev (intentional), auto-set in prod. Never gate on NODE_ENV.
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+
+// Strip base path so wouter doesn't double it
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath)
+    ? path.slice(basePath.length) || "/"
+    : path;
+}
+
+if (!clerkPubKey) {
+  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY");
+}
+
+const clerkAppearance = {
+  theme: shadcn,
+  cssLayerName: "clerk",
+  options: {
+    logoPlacement: "inside" as const,
+    logoLinkUrl: basePath || "/",
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+  },
+  variables: {
+    colorPrimary: "#7c3aed",
+    colorForeground: "#ffffff",
+    colorMutedForeground: "#a1a1aa",
+    colorDanger: "#ef4444",
+    colorBackground: "#09090b",
+    colorInput: "#18181b",
+    colorInputForeground: "#ffffff",
+    colorNeutral: "#27272a",
+    fontFamily: "'Plus Jakarta Sans', sans-serif",
+    borderRadius: "0.75rem",
+  },
+  elements: {
+    rootBox: "w-full flex justify-center",
+    cardBox: "bg-zinc-950 border border-white/10 rounded-2xl w-[440px] max-w-full overflow-hidden shadow-2xl",
+    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    headerTitle: "text-white font-extrabold",
+    headerSubtitle: "text-zinc-400",
+    socialButtonsBlockButtonText: "text-zinc-300 font-medium",
+    formFieldLabel: "text-zinc-300 font-semibold",
+    footerActionLink: "text-violet-400 hover:text-violet-300 font-semibold",
+    footerActionText: "text-zinc-500",
+    dividerText: "text-zinc-600",
+    identityPreviewEditButton: "text-violet-400",
+    formFieldSuccessText: "text-green-400",
+    alertText: "text-zinc-200",
+    logoBox: "flex justify-center mb-1",
+    logoImage: "h-9 w-auto",
+    socialButtonsBlockButton: "border border-white/10 bg-white/5 hover:bg-white/10 text-white transition-colors",
+    formButtonPrimary: "bg-violet-600 hover:bg-violet-500 text-white font-bold transition-colors",
+    formFieldInput: "bg-zinc-900 border border-white/10 text-white placeholder:text-zinc-600 focus:border-violet-500/50",
+    footerAction: "bg-transparent",
+    dividerLine: "bg-white/10",
+    alert: "border border-red-500/20 bg-red-500/10",
+    otpCodeFieldInput: "bg-zinc-900 border border-white/10 text-white",
+    formFieldRow: "",
+    main: "",
+  },
+};
 
 function FloatingWhatsApp() {
   return (
@@ -35,34 +110,105 @@ function FloatingWhatsApp() {
   );
 }
 
+// Invalidate React Query cache when the signed-in user changes
+function ClerkQueryCacheInvalidator() {
+  const { addListener } = useClerk();
+  const qc = useQueryClient();
+  const prevRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    return addListener(({ user }) => {
+      const id = user?.id ?? null;
+      if (prevRef.current !== undefined && prevRef.current !== id) qc.clear();
+      prevRef.current = id;
+    });
+  }, [addListener, qc]);
+  return null;
+}
+
+function SignInPage() {
+  return (
+    <div className="flex min-h-[100dvh] items-center justify-center bg-black px-4 py-8">
+      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
+    </div>
+  );
+}
+
+function SignUpPage() {
+  return (
+    <div className="flex min-h-[100dvh] items-center justify-center bg-black px-4 py-8">
+      <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
+    </div>
+  );
+}
+
+// Home: public page, but signed-in users go straight to dashboard
+function HomeRoute() {
+  return (
+    <>
+      <Show when="signed-in"><Redirect to="/dashboard" /></Show>
+      <Show when="signed-out"><Home /></Show>
+    </>
+  );
+}
+
+// Dashboard: requires sign-in
+function DashboardRoute() {
+  return (
+    <>
+      <Show when="signed-in"><Dashboard /></Show>
+      <Show when="signed-out"><Redirect to="/sign-in" /></Show>
+    </>
+  );
+}
+
 const queryClient = new QueryClient();
 
-function Router() {
+function ClerkProviderWithRoutes() {
+  const [, setLocation] = useLocation();
+
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/generate" component={Generate} />
-      <Route path="/tools" component={Tools} />
-      <Route path="/pricing" component={Pricing} />
-      <Route path="/confirm" component={Confirm} />
-      <Route path="/dashboard" component={Dashboard} />
-      <Route path="/admin" component={Admin} />
-      <Route component={NotFound} />
-    </Switch>
+    <ClerkProvider
+      publishableKey={clerkPubKey}
+      proxyUrl={clerkProxyUrl}
+      appearance={clerkAppearance}
+      signInUrl={`${basePath}/sign-in`}
+      signUpUrl={`${basePath}/sign-up`}
+      localization={{
+        signIn: { start: { title: "Welcome back", subtitle: "Sign in to access ContentForge AI" } },
+        signUp: { start: { title: "Create your account", subtitle: "Start creating AI-powered content today" } },
+      }}
+      routerPush={(to) => setLocation(stripBase(to))}
+      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+    >
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <ClerkQueryCacheInvalidator />
+          <Switch>
+            <Route path="/" component={HomeRoute} />
+            {/* REQUIRED — /*? wildcard matches bare URL and Clerk OAuth sub-paths */}
+            <Route path="/sign-in/*?" component={SignInPage} />
+            <Route path="/sign-up/*?" component={SignUpPage} />
+            <Route path="/dashboard" component={DashboardRoute} />
+            <Route path="/generate" component={Generate} />
+            <Route path="/tools" component={Tools} />
+            <Route path="/pricing" component={Pricing} />
+            <Route path="/confirm" component={Confirm} />
+            <Route path="/admin" component={Admin} />
+            <Route component={NotFound} />
+          </Switch>
+          <FloatingWhatsApp />
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ClerkProvider>
   );
 }
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <FloatingWhatsApp />
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <WouterRouter base={basePath}>
+      <ClerkProviderWithRoutes />
+    </WouterRouter>
   );
 }
 

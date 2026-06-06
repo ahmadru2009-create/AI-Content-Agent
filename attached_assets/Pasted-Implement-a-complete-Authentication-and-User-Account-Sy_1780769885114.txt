@@ -1,0 +1,150 @@
+Implement a complete Authentication and User Account System for Content Forge.
+
+IMPORTANT:
+This must be production-ready and integrated with the existing plans, usage limits, payments, and AI tools.
+
+━━━━━━━━━━━━━━━━━━━━━━
+AUTHENTICATION
+━━━━━━━━━━━━━━━━━━━━━━
+
+Add:
+
+1. Sign Up Page
+
+   * Full Name
+   * Email Address
+   * Password
+   * Confirm Password
+
+2. Login Page
+
+   * Email
+   * Password
+
+3. Logout Functionality
+
+4. Forgot Password
+
+   * Password reset flow
+   * Secure token-based reset
+
+5. Session Management
+
+   * Keep users logged in securely
+   * Auto-expire invalid sessions
+
+━━━━━━━━━━━━━━━━━━━━━━
+USER DASHBOARD
+━━━━━━━━━━━━━━━━━━━━━━
+
+Create a dashboard showing:
+
+* User Name
+* Email
+* Current Plan
+* Remaining Credits
+* Total Credits Used
+* Account Creation Date
+* Recent Activity
+
+━━━━━━━━━━━━━━━━━━━━━━
+PLAN INTEGRATION
+━━━━━━━━━━━━━━━━━━━━━━
+
+Each account must have:
+
+* Free Plan
+* Starter Plan
+* Pro Plan
+
+Store in database:
+
+* Current Plan
+* Credits Remaining
+* Credits Used
+* Payment Status
+* Purchase History
+
+━━━━━━━━━━━━━━━━━━━━━━
+USAGE LIMIT ENFORCEMENT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Every AI tool must consume credits.
+
+Examples:
+
+Blog Writer
+YouTube Script Generator
+SEO Writer
+Caption Generator
+Content Scanner
+Hashtag Generator
+Any Future AI Tool
+
+Requirements:
+
+1. Deduct credits automatically.
+2. Prevent usage when credits reach zero.
+3. Show upgrade prompt.
+4. Track usage per user.
+5. Prevent bypassing limits.
+
+━━━━━━━━━━━━━━━━━━━━━━
+PAYMENT INTEGRATION
+━━━━━━━━━━━━━━━━━━━━━━
+
+When a plan is purchased:
+
+* Attach the plan to the user account.
+* Add credits automatically.
+* Store payment record.
+* Store purchase date.
+* Update dashboard immediately.
+
+━━━━━━━━━━━━━━━━━━━━━━
+SECURITY
+━━━━━━━━━━━━━━━━━━━━━━
+
+Implement:
+
+* Password hashing
+* Protected routes
+* Secure authentication
+* Rate limiting on login
+* Validation on all forms
+
+━━━━━━━━━━━━━━━━━━━━━━
+UI REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━━━
+
+Create modern pages:
+
+* Login
+* Register
+* Forgot Password
+* Dashboard
+* Account Settings
+
+Design must match existing Content Forge branding.
+
+━━━━━━━━━━━━━━━━━━━━━━
+FINAL QA
+━━━━━━━━━━━━━━━━━━━━━━
+
+Before completion:
+
+1. Test account creation.
+2. Test login.
+3. Test logout.
+4. Test password reset.
+5. Test usage limits.
+6. Test plan upgrades.
+7. Test dashboard updates.
+8. Verify all AI tools respect account limits.
+
+Provide:
+
+* Database changes
+* Files modified
+* Authentication flow
+* User flow from signup to paid plan
