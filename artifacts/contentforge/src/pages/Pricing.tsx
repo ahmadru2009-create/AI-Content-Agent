@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { QRPaymentModal, type Plan } from "../components/QRPaymentModal";
 import { AuthNav } from "../components/AuthNav";
+import { Footer } from "../components/Footer";
 
 const WHATSAPP_NUMBER = "919760231977";
 const WHATSAPP_MESSAGE = "Hi! I'm interested in ContentForge AI. Can you help me get started?";
@@ -332,11 +333,9 @@ export default function Pricing() {
           </a>
         </motion.div>
 
-        <footer className="py-8 text-center text-zinc-700 text-sm font-medium">
-          Built with AI Automation • ContentForge AI
-        </footer>
       </div>
 
+      <Footer />
       <QRPaymentModal plan={selectedPlan} onClose={() => setSelectedPlan(null)} navigate={setLocation} />
     </div>
   );

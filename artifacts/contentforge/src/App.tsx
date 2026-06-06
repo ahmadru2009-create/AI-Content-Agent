@@ -15,6 +15,11 @@ import Confirm from "@/pages/Confirm";
 import Tools from "@/pages/Tools";
 import Dashboard from "@/pages/Dashboard";
 import Admin from "@/pages/Admin";
+import Privacy from "@/pages/Privacy";
+import Terms from "@/pages/Terms";
+import Refund from "@/pages/Refund";
+import Contact from "@/pages/Contact";
+import { Analytics } from "@/components/Analytics";
 
 const WHATSAPP_NUMBER = "919760231977";
 const WHATSAPP_MESSAGE = "Hi! I'm interested in ContentForge AI. Can you help me get started?";
@@ -183,6 +188,7 @@ function ClerkProviderWithRoutes() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <ClerkQueryCacheInvalidator />
+          <Analytics />
           <Switch>
             <Route path="/" component={HomeRoute} />
             {/* REQUIRED — /*? wildcard matches bare URL and Clerk OAuth sub-paths */}
@@ -194,6 +200,10 @@ function ClerkProviderWithRoutes() {
             <Route path="/pricing" component={Pricing} />
             <Route path="/confirm" component={Confirm} />
             <Route path="/admin" component={Admin} />
+            <Route path="/privacy" component={Privacy} />
+            <Route path="/terms" component={Terms} />
+            <Route path="/refund" component={Refund} />
+            <Route path="/contact" component={Contact} />
             <Route component={NotFound} />
           </Switch>
           <FloatingWhatsApp />

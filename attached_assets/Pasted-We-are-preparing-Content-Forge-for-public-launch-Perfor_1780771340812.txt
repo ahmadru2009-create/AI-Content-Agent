@@ -1,0 +1,183 @@
+We are preparing Content Forge for public launch.
+
+Perform a complete production-readiness audit and implement everything missing.
+
+━━━━━━━━━━━━━━━━━━━━━━
+LEGAL PAGES
+━━━━━━━━━━━━━━━━━━━━━━
+
+Create and link the following pages in the footer:
+
+1. Privacy Policy
+2. Terms of Service
+3. Refund Policy
+4. Contact Us
+
+Requirements:
+
+* Professional SaaS wording.
+* Mobile responsive.
+* Consistent with site design.
+* Footer links visible on all pages.
+
+━━━━━━━━━━━━━━━━━━━━━━
+SUPPORT SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━
+
+Add:
+
+* Support Email section
+* WhatsApp Support button
+* Contact page with contact form
+
+Store contact form submissions in the database.
+
+━━━━━━━━━━━━━━━━━━━━━━
+ANALYTICS
+━━━━━━━━━━━━━━━━━━━━━━
+
+Prepare Google Analytics integration.
+
+Requirements:
+
+* Add Analytics support.
+* Create environment variable support for tracking IDs.
+* Track:
+
+  * Page views
+  * Signups
+  * Logins
+  * Plan purchases
+  * Successful payments
+  * Dashboard visits
+
+Provide instructions for adding the Analytics ID.
+
+━━━━━━━━━━━━━━━━━━━━━━
+FREE PLAN
+━━━━━━━━━━━━━━━━━━━━━━
+
+Add a Free Plan.
+
+Free Plan:
+
+* Limited generations
+* Limited credits
+* Limited usage
+
+Requirements:
+
+* Users can test the platform before paying.
+* Upgrade prompts shown when limits are reached.
+* Free users cannot bypass restrictions.
+
+━━━━━━━━━━━━━━━━━━━━━━
+USAGE LIMIT ENFORCEMENT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Audit ALL AI tools.
+
+Verify credits are deducted correctly from:
+
+* Blog Writer
+* SEO Writer
+* YouTube Script Generator
+* Caption Generator
+* Content Scanner
+* Hashtag Generator
+* Any AI-powered feature
+
+Prevent unlimited usage.
+
+Show:
+
+* Credits Remaining
+* Credits Used
+* Upgrade Button
+
+━━━━━━━━━━━━━━━━━━━━━━
+PAYMENT FLOW AUDIT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Verify:
+
+1. Plan selection works.
+2. Correct amount is assigned.
+3. Payment records are stored.
+4. Plan activation works.
+5. Credits are assigned correctly.
+6. Usage limits update correctly.
+
+Report any remaining weaknesses.
+
+━━━━━━━━━━━━━━━━━━━━━━
+MOBILE OPTIMIZATION
+━━━━━━━━━━━━━━━━━━━━━━
+
+Audit every page for mobile.
+
+Verify:
+
+* Navigation
+* Pricing cards
+* Dashboard
+* Team section
+* Payment flow
+* Login
+* Signup
+
+Fix any responsive issues.
+
+━━━━━━━━━━━━━━━━━━━━━━
+SEO
+━━━━━━━━━━━━━━━━━━━━━━
+
+Add:
+
+* Meta titles
+* Meta descriptions
+* Open Graph tags
+* Twitter/X cards
+* Sitemap
+* Robots.txt
+
+Ensure pages are SEO-friendly.
+
+━━━━━━━━━━━━━━━━━━━━━━
+TRUST & CONVERSION
+━━━━━━━━━━━━━━━━━━━━━━
+
+Add:
+
+1. Testimonials section.
+2. Trust badges.
+3. Secure Payments badge.
+4. Fast Support badge.
+5. Same-Day Activation badge.
+6. FAQ section.
+
+Improve credibility and conversion rates.
+
+━━━━━━━━━━━━━━━━━━━━━━
+FINAL LAUNCH AUDIT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Act as a real customer and test:
+
+* Homepage
+* Signup
+* Login
+* Dashboard
+* Pricing
+* Payments
+* Credits
+* AI tools
+* Mobile experience
+
+Provide:
+
+1. Remaining issues before launch.
+2. Files modified.
+3. Security concerns.
+4. Launch readiness score out of 100.
+5. Final recommendations before marketing begins.
