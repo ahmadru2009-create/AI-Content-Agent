@@ -1,0 +1,90 @@
+Audit the entire codebase and implement the following changes.
+
+CRITICAL: Do not make superficial edits. Find the root cause and permanently fix the issue.
+
+━━━━━━━━━━━━━━━━━━━━━━
+PRICING FIX
+━━━━━━━━━━━━━━━━━━━━━━
+
+Issue:
+The homepage is showing outdated pricing while the pricing page/"View More Pricing" section shows the correct updated pricing.
+
+Tasks:
+
+1. Search the entire project for all pricing-related files, components, pages, APIs, constants, configs, and hardcoded values.
+2. Identify why different sections are displaying different prices.
+3. Create ONE centralized pricing source.
+4. Refactor all pricing sections to use that single source.
+5. Remove all duplicate or hardcoded pricing values.
+6. Ensure prices remain consistent across:
+
+   * Homepage
+   * Pricing Page
+   * Pricing Modal
+   * Plan Comparison Section
+   * Checkout
+   * Mobile View
+   * Any other pricing component
+
+Official Pricing:
+
+Starter Plan: ₹199
+Pro Plan: ₹499
+
+After implementation:
+
+* Verify there are no remaining references to old prices.
+* Verify pricing updates everywhere automatically.
+
+━━━━━━━━━━━━━━━━━━━━━━
+FOUNDER SECTION
+━━━━━━━━━━━━━━━━━━━━━━
+
+Add a professional Founder section to the homepage.
+
+Founder Information:
+
+Name: Mohammad Ahmad
+Role: Founder, Content AI
+
+Bio:
+Building AI-powered tools that help creators, agencies, and businesses generate high-quality content faster and more efficiently.
+
+Design Requirements:
+
+* Premium SaaS startup appearance
+* Professional founder card
+* Circular founder image
+* Responsive design
+* Consistent with existing website theme
+* Smooth animations
+* Modern typography
+* Trust-building layout
+
+When I upload my image:
+
+* Use it as the founder photo
+* Optimize it properly
+* Keep image quality sharp
+* Apply a clean circular crop
+* Add subtle shadow and professional styling
+
+━━━━━━━━━━━━━━━━━━━━━━
+FINAL QA
+━━━━━━━━━━━━━━━━━━━━━━
+
+Before completing:
+
+1. Test all pricing sections.
+2. Verify homepage pricing matches pricing page.
+3. Verify founder section displays correctly.
+4. Check desktop, tablet, and mobile layouts.
+5. Fix any console errors.
+6. Ensure no existing functionality breaks.
+
+At the end provide:
+
+* Files modified
+* Changes made
+* Root cause of pricing issue
+* Additional recommendations to improve trust and conversions

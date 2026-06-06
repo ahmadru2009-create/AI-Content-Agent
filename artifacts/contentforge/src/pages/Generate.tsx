@@ -219,7 +219,7 @@ function UpgradeModal({ onClose, onUpgrade }: { onClose: () => void; onUpgrade: 
             className="w-full bg-gradient-to-r from-violet-600 to-violet-700 hover:from-violet-500 hover:to-violet-600 text-white py-4 rounded-2xl font-bold text-lg flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(139,92,246,0.35)] transition-all active:scale-[0.98] mb-3"
           >
             <Crown className="w-5 h-5" />
-            Upgrade to Pro — ₹1,999/mo
+            Upgrade to Pro — ₹499/mo
           </button>
 
           <button
@@ -571,7 +571,7 @@ export default function Generate() {
                   className="w-full bg-gradient-to-r from-violet-600 to-violet-700 hover:from-violet-500 hover:to-violet-600 text-white py-4 rounded-2xl font-bold text-base flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(139,92,246,0.4)] transition-all"
                 >
                   <Crown className="w-5 h-5" />
-                  Upgrade to Pro — ₹1,999/mo
+                  Upgrade to Pro — ₹499/mo
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </motion.div>
