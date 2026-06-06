@@ -15,6 +15,7 @@ import {
   Crown,
   ArrowRight,
 } from "lucide-react";
+import { AuthNav } from "../components/AuthNav";
 
 const FREE_LIMIT = 1;
 const STORAGE_KEY = "cf_generations_used";

@@ -5,6 +5,7 @@ import {
   Zap, ArrowLeft, Check, X, Sparkles, Crown, Rocket, Building2, Infinity as InfinityIcon,
 } from "lucide-react";
 import { QRPaymentModal, type Plan } from "../components/QRPaymentModal";
+import { AuthNav } from "../components/AuthNav";
 
 const WHATSAPP_NUMBER = "919760231977";
 const WHATSAPP_MESSAGE = "Hi! I'm interested in ContentForge AI. Can you help me get started?";

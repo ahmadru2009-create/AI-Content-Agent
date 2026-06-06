@@ -6,6 +6,7 @@ import {
   ArrowLeft, Zap, Copy, Check, Loader2, Sparkles, ChevronDown, ChevronUp,
   RefreshCw, Download, Crown, Lock, Shield, Clock, Rocket, Building2,
 } from "lucide-react";
+import { AuthNav } from "../components/AuthNav";
 import {
   getSubscription, getDaysRemaining, canAccessTool,
   getUsage, incrementUsage, getRemainingGenerations, hasGenerationsLeft,

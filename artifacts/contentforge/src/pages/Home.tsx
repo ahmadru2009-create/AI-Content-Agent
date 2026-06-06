@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { QRPaymentModal, type Plan } from "../components/QRPaymentModal";
 import { PLAN_PRICES, PLAN_LABELS } from "../lib/subscription";
+import { AuthNav } from "../components/AuthNav";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 const features = [
