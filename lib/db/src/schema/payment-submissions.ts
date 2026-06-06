@@ -9,14 +9,16 @@ export const paymentSubmissionsTable = pgTable("payment_submissions", {
   whatsapp: text("whatsapp").notNull(),
   plan: text("plan").notNull(),
   amount: integer("amount").notNull(),
-  txnId: text("txn_id").notNull(),
+  txnId: text("txn_id").notNull().default(""),
   status: text("status").notNull().default("pending"),
   accessToken: text("access_token"),
   expiresAt: timestamp("expires_at"),
   adminNote: text("admin_note"),
   usageCount: integer("usage_count").notNull().default(0),
   usageResetAt: timestamp("usage_reset_at"),
-  // Razorpay auto-verification fields
+  // Payment proof: UTR/transaction ID stored in txnId; screenshot stored here
+  screenshotData: text("screenshot_data"),
+  // Razorpay fields (reserved for future upgrade)
   razorpayOrderId: text("razorpay_order_id"),
   razorpayPaymentId: text("razorpay_payment_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
