@@ -35,3 +35,4 @@ externalPort = 3000
 
 [userenv.shared]
 ADMIN_PASSWORD = "cf-admin-2024"
+VITE_UPI_ID = "9760231977-2@ybl"
