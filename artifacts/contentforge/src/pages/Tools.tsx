@@ -4,8 +4,12 @@ import { useLocation } from "wouter";
 import {
   MessageSquare, Youtube, FileText, CalendarDays, Mic2, Hash, Repeat,
   ArrowLeft, Zap, Copy, Check, Loader2, Sparkles, ChevronDown, ChevronUp,
-  RefreshCw, Download, Crown,
+  RefreshCw, Download, Crown, Lock, Shield, Clock, Rocket, Building2,
 } from "lucide-react";
+import {
+  getSubscription, getDaysRemaining, canAccessTool, PLAN_LABELS, PLAN_COLORS,
+  type Subscription, type PlanId,
+} from "../lib/subscription";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type StreamItem = Record<string, string | string[] | number>;
@@ -124,6 +128,85 @@ function EmptyState({ tool }: { tool: typeof TOOLS[number] }) {
 
 function ErrorBanner({ msg }: { msg: string }) {
   return <div className="bg-red-500/10 border border-red-500/20 text-red-400 rounded-2xl px-5 py-3.5 text-sm font-medium mb-4">{msg}</div>;
+}
+
+// ─── Plan icons ───────────────────────────────────────────────────────────────
+const PLAN_ICONS: Record<PlanId, React.ElementType> = {
+  starter: Rocket,
+  pro:     Crown,
+  agency:  Building2,
+};
+
+// Which plan unlocks a given tool
+const TOOL_REQUIRED_PLAN: Record<string, PlanId> = {
+  captions:     "starter",
+  hashtags:     "starter",
+  youtube:      "pro",
+  calendar:     "pro",
+  repurpose:    "pro",
+  "seo-blog":   "agency",
+  "brand-voice":"agency",
+};
+
+// ─── Subscription badge (header) ──────────────────────────────────────────────
+function SubBadge({ sub }: { sub: Subscription }) {
+  const plan = sub.plan as PlanId;
+  const cols = PLAN_COLORS[plan];
+  const Icon = PLAN_ICONS[plan];
+  const days = getDaysRemaining(sub);
+  return (
+    <div className={`hidden sm:flex items-center gap-2 border px-3 py-1.5 rounded-full text-xs font-bold ${cols.bg} ${cols.border} ${cols.text}`}>
+      <Icon className="w-3.5 h-3.5" />
+      {PLAN_LABELS[plan]}
+      <span className="text-zinc-500 font-normal">·</span>
+      <Clock className="w-3 h-3 text-zinc-500" />
+      <span className="text-zinc-400 font-normal">{days}d left</span>
+    </div>
+  );
+}
+
+// ─── Locked tool paywall ──────────────────────────────────────────────────────
+function LockedPaywall({ toolId, sub, onUpgrade }: { toolId: string; sub: Subscription | null; onUpgrade: () => void }) {
+  const required = TOOL_REQUIRED_PLAN[toolId] ?? "starter";
+  const reqCols = PLAN_COLORS[required];
+  const ReqIcon = PLAN_ICONS[required];
+  const tool = TOOLS.find(t => t.id === toolId);
+
+  return (
+    <motion.div key={toolId + "-locked"} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }}
+      className="flex flex-col items-center justify-center py-16 px-6 text-center">
+      {/* Tool icon — blurred */}
+      <div className={`relative w-20 h-20 ${tool?.bg ?? "bg-white/5"} rounded-3xl flex items-center justify-center mb-6`}>
+        {tool && (() => { const Icon = tool.icon; return <Icon className={`w-10 h-10 ${tool.color} opacity-30`} />; })()}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="w-10 h-10 bg-black/80 rounded-full flex items-center justify-center">
+            <Lock className="w-5 h-5 text-zinc-400" />
+          </div>
+        </div>
+      </div>
+
+      <div className={`inline-flex items-center gap-1.5 border px-3 py-1 rounded-full text-xs font-bold mb-4 ${reqCols.bg} ${reqCols.border} ${reqCols.text}`}>
+        <ReqIcon className="w-3.5 h-3.5" />
+        Requires {PLAN_LABELS[required]} Plan
+      </div>
+
+      <h3 className="text-2xl font-extrabold mb-2">{tool?.label ?? toolId} is Locked</h3>
+      <p className="text-zinc-500 text-sm max-w-xs mb-8 leading-relaxed">
+        {sub
+          ? `Your ${PLAN_LABELS[sub.plan as PlanId]} plan doesn't include this tool. Upgrade to unlock it.`
+          : "Subscribe to a plan to unlock this tool and start creating content."}
+      </p>
+
+      <div className="flex flex-col gap-3 w-full max-w-xs">
+        <button onClick={onUpgrade}
+          className={`flex items-center justify-center gap-2 w-full py-4 rounded-2xl font-bold text-base border transition-all hover:scale-[1.02] active:scale-[0.98] ${reqCols.bg} ${reqCols.border} ${reqCols.text}`}>
+          <ReqIcon className="w-5 h-5" />
+          Upgrade to {PLAN_LABELS[required]}
+        </button>
+        <p className="text-zinc-700 text-xs">You'll be redirected to our pricing page</p>
+      </div>
+    </motion.div>
+  );
 }
 
 // ─── CAPTIONS ─────────────────────────────────────────────────────────────────
@@ -555,7 +638,18 @@ export default function Tools() {
   const [activeTab, setActiveTab] = useState<ToolId>(validTab);
   const { items, loading, done, error, run, reset } = useStream();
 
+  // ── Subscription state ──────────────────────────────────────────────────────
+  const [sub, setSub] = useState<Subscription | null>(() => getSubscription());
+
+  // Re-read subscription whenever tab changes (handles edge cases)
+  useEffect(() => {
+    setSub(getSubscription());
+  }, [activeTab]);
+
   const activeTool = TOOLS.find(t => t.id === activeTab)!;
+
+  // Is the current tool accessible?
+  const toolUnlocked = canAccessTool(sub?.plan, activeTab);
 
   useEffect(() => { reset(); }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -593,31 +687,69 @@ export default function Tools() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {items.length > 0 && !loading && (
+          {/* Subscription active badge */}
+          {sub && <SubBadge sub={sub} />}
+
+          {items.length > 0 && !loading && toolUnlocked && (
             <button onClick={copyAll} className="flex items-center gap-1.5 text-xs font-semibold border border-white/10 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors">
               <Copy className="w-3.5 h-3.5" />Copy All
             </button>
           )}
-          <button onClick={() => setLocation("/pricing")} className="flex items-center gap-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-500 px-3 py-1.5 rounded-lg transition-colors">
-            <Crown className="w-3.5 h-3.5" />Upgrade
-          </button>
+          {sub ? (
+            <button onClick={() => setLocation("/dashboard")} className="flex items-center gap-1.5 text-xs font-bold border border-white/10 hover:bg-white/5 px-3 py-1.5 rounded-lg transition-colors">
+              <Shield className="w-3.5 h-3.5" />Dashboard
+            </button>
+          ) : (
+            <button onClick={() => setLocation("/pricing")} className="flex items-center gap-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-500 px-3 py-1.5 rounded-lg transition-colors">
+              <Crown className="w-3.5 h-3.5" />Upgrade
+            </button>
+          )}
         </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar — desktop */}
-        <aside className="hidden md:flex flex-col w-56 border-r border-white/10 p-4 flex-shrink-0 gap-1">
+        <aside className="hidden md:flex flex-col w-60 border-r border-white/10 p-4 flex-shrink-0 gap-1">
+          {/* Subscription mini-card */}
+          {sub && (
+            <div className={`mb-3 px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 ${PLAN_COLORS[sub.plan as PlanId].bg} ${PLAN_COLORS[sub.plan as PlanId].border} ${PLAN_COLORS[sub.plan as PlanId].text}`}>
+              <Shield className="w-3.5 h-3.5 flex-shrink-0" />
+              <div className="min-w-0">
+                <div className="font-bold truncate">Subscription Active</div>
+                <div className="text-zinc-500 font-normal">{getDaysRemaining(sub)} days remaining</div>
+              </div>
+            </div>
+          )}
           {TOOLS.map(tool => {
             const Icon = tool.icon;
             const active = activeTab === tool.id;
+            const unlocked = canAccessTool(sub?.plan, tool.id);
             return (
               <button key={tool.id} onClick={() => handleTabChange(tool.id)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-left transition-all ${active ? `${tool.bg} ${tool.color} ring-1 ${tool.ring}` : "text-zinc-400 hover:text-white hover:bg-white/5"}`}>
-                <Icon className={`w-4 h-4 flex-shrink-0 ${active ? tool.color : ""}`} />
-                <span>{tool.label}</span>
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-left transition-all relative ${
+                  active
+                    ? `${tool.bg} ${tool.color} ring-1 ${tool.ring}`
+                    : unlocked
+                      ? "text-zinc-400 hover:text-white hover:bg-white/5"
+                      : "text-zinc-600 hover:bg-white/5"
+                }`}>
+                <Icon className={`w-4 h-4 flex-shrink-0 ${active ? tool.color : unlocked ? "" : "opacity-40"}`} />
+                <span className={unlocked ? "" : "opacity-50"}>{tool.label}</span>
+                {!unlocked && (
+                  <Lock className="w-3 h-3 text-zinc-600 ml-auto flex-shrink-0" />
+                )}
+                {unlocked && sub && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 ml-auto flex-shrink-0" />
+                )}
               </button>
             );
           })}
+          {!sub && (
+            <button onClick={() => setLocation("/pricing")}
+              className="mt-3 flex items-center justify-center gap-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-500 px-3 py-2.5 rounded-xl transition-colors">
+              <Crown className="w-3.5 h-3.5" />Unlock All Tools
+            </button>
+          )}
         </aside>
 
         {/* Mobile tabs */}
@@ -625,10 +757,13 @@ export default function Tools() {
           {TOOLS.map(tool => {
             const Icon = tool.icon;
             const active = activeTab === tool.id;
+            const unlocked = canAccessTool(sub?.plan, tool.id);
             return (
               <button key={tool.id} onClick={() => handleTabChange(tool.id)}
-                className={`flex items-center gap-1.5 px-3 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition-colors flex-shrink-0 ${active ? `${tool.color} border-current` : "text-zinc-500 border-transparent hover:text-zinc-300"}`}>
-                <Icon className="w-3.5 h-3.5" />{tool.label}
+                className={`flex items-center gap-1.5 px-3 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition-colors flex-shrink-0 ${active ? `${tool.color} border-current` : unlocked ? "text-zinc-500 border-transparent hover:text-zinc-300" : "text-zinc-700 border-transparent"}`}>
+                <Icon className="w-3.5 h-3.5" />
+                {tool.label}
+                {!unlocked && <Lock className="w-3 h-3 ml-0.5" />}
               </button>
             );
           })}
@@ -637,68 +772,78 @@ export default function Tools() {
         {/* Main content */}
         <main className="flex-1 overflow-y-auto md:mt-0 mt-12">
           <div className="max-w-4xl mx-auto px-6 py-8">
-            {/* Tool header */}
-            <div className="flex items-center gap-3 mb-6">
-              <div className={`w-10 h-10 ${activeTool.bg} rounded-xl flex items-center justify-center`}>
-                {(() => { const Icon = activeTool.icon; return <Icon className={`w-5 h-5 ${activeTool.color}`} />; })()}
-              </div>
-              <div>
-                <h1 className="text-xl font-extrabold">{activeTool.label}</h1>
-                <p className="text-xs text-zinc-500">Powered by AI</p>
-              </div>
-              {items.length > 0 && (
-                <button onClick={reset} className="ml-auto flex items-center gap-1.5 text-xs text-zinc-500 hover:text-white border border-white/10 px-3 py-1.5 rounded-lg transition-colors">
-                  <RefreshCw className="w-3 h-3" />Reset
-                </button>
-              )}
-            </div>
 
-            {/* Two-column layout on desktop when results exist */}
-            <div className={`${items.length > 0 ? "md:grid md:grid-cols-[340px_1fr] md:gap-6" : ""}`}>
-              {/* Form */}
-              <div className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-6 md:mb-0 md:self-start md:sticky md:top-4">
-                <AnimatePresence mode="wait">
-                  <motion.div key={activeTab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
-                    <ToolForm toolId={activeTab} onRun={(inputs) => run(activeTab, inputs)} loading={loading} />
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-
-              {/* Output */}
-              <div>
-                {error && <ErrorBanner msg={error} />}
-
-                {loading && items.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-20 text-zinc-600">
-                    <Loader2 className="w-10 h-10 animate-spin mb-4" />
-                    <p className="font-medium">AI is generating…</p>
-                  </div>
-                )}
-
-                {!loading && items.length === 0 && !error && <EmptyState tool={activeTool} />}
-
-                {items.length > 0 && (
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <p className="text-sm text-zinc-500">
-                        {loading ? `Generating… ${items.length} items` : `${items.length} items generated`}
-                      </p>
-                      {done && <span className="text-xs text-green-400 bg-green-400/10 border border-green-400/20 px-2.5 py-1 rounded-full font-semibold">Complete</span>}
+            {/* Locked paywall — shown instead of tool form */}
+            <AnimatePresence mode="wait">
+              {!toolUnlocked ? (
+                <LockedPaywall key={activeTab + "-wall"} toolId={activeTab} sub={sub} onUpgrade={() => setLocation("/pricing")} />
+              ) : (
+                <motion.div key={activeTab + "-tool"} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  {/* Tool header */}
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className={`w-10 h-10 ${activeTool.bg} rounded-xl flex items-center justify-center`}>
+                      {(() => { const Icon = activeTool.icon; return <Icon className={`w-5 h-5 ${activeTool.color}`} />; })()}
                     </div>
-                    {loading && (
-                      <div className="h-0.5 bg-zinc-900 rounded-full mb-4 overflow-hidden">
-                        <motion.div className="h-full bg-white rounded-full" animate={{ width: "80%" }} transition={{ duration: 2, repeat: Infinity, repeatType: "reverse" }} />
-                      </div>
+                    <div>
+                      <h1 className="text-xl font-extrabold">{activeTool.label}</h1>
+                      <p className="text-xs text-zinc-500">Powered by AI</p>
+                    </div>
+                    {items.length > 0 && (
+                      <button onClick={reset} className="ml-auto flex items-center gap-1.5 text-xs text-zinc-500 hover:text-white border border-white/10 px-3 py-1.5 rounded-lg transition-colors">
+                        <RefreshCw className="w-3 h-3" />Reset
+                      </button>
                     )}
-                    <AnimatePresence mode="wait">
-                      <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                        <ToolOutput toolId={activeTab} items={items} onSaveBrandVoice={handleSaveBrandVoice} />
-                      </motion.div>
-                    </AnimatePresence>
                   </div>
-                )}
-              </div>
-            </div>
+
+                  {/* Two-column layout on desktop when results exist */}
+                  <div className={`${items.length > 0 ? "md:grid md:grid-cols-[340px_1fr] md:gap-6" : ""}`}>
+                    {/* Form */}
+                    <div className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-6 md:mb-0 md:self-start md:sticky md:top-4">
+                      <AnimatePresence mode="wait">
+                        <motion.div key={activeTab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+                          <ToolForm toolId={activeTab} onRun={(inputs) => run(activeTab, inputs)} loading={loading} />
+                        </motion.div>
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Output */}
+                    <div>
+                      {error && <ErrorBanner msg={error} />}
+
+                      {loading && items.length === 0 && (
+                        <div className="flex flex-col items-center justify-center py-20 text-zinc-600">
+                          <Loader2 className="w-10 h-10 animate-spin mb-4" />
+                          <p className="font-medium">AI is generating…</p>
+                        </div>
+                      )}
+
+                      {!loading && items.length === 0 && !error && <EmptyState tool={activeTool} />}
+
+                      {items.length > 0 && (
+                        <div>
+                          <div className="flex items-center justify-between mb-4">
+                            <p className="text-sm text-zinc-500">
+                              {loading ? `Generating… ${items.length} items` : `${items.length} items generated`}
+                            </p>
+                            {done && <span className="text-xs text-green-400 bg-green-400/10 border border-green-400/20 px-2.5 py-1 rounded-full font-semibold">Complete</span>}
+                          </div>
+                          {loading && (
+                            <div className="h-0.5 bg-zinc-900 rounded-full mb-4 overflow-hidden">
+                              <motion.div className="h-full bg-white rounded-full" animate={{ width: "80%" }} transition={{ duration: 2, repeat: Infinity, repeatType: "reverse" }} />
+                            </div>
+                          )}
+                          <AnimatePresence mode="wait">
+                            <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                              <ToolOutput toolId={activeTab} items={items} onSaveBrandVoice={handleSaveBrandVoice} />
+                            </motion.div>
+                          </AnimatePresence>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </main>
       </div>
