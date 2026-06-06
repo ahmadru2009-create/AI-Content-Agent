@@ -1,13 +1,26 @@
 import { Router } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { z } from "zod";
+import { db, paymentSubmissionsTable } from "@workspace/db";
+import { eq, and } from "drizzle-orm";
 
 const router = Router();
+
+// Server-side plan generation limits (mirrors client subscription.ts)
+const PLAN_LIMITS: Record<string, number> = {
+  starter: 30,
+  pro: 200,
+  agency: Infinity,
+};
 
 const FeatureInputSchema = z.object({
   feature: z.enum(["captions", "youtube", "seo-blog", "calendar", "brand-voice", "hashtags", "repurpose"]),
   inputs: z.record(z.string()),
 });
+
+function isSameMonth(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+}
 
 function buildMessages(feature: string, inputs: Record<string, string>): { system: string; user: string } {
   switch (feature) {
@@ -110,6 +123,76 @@ router.post("/openai/feature-generate", async (req, res) => {
     res.status(400).json({ error: "Invalid input" });
     return;
   }
+
+  // ── Server-side plan enforcement ─────────────────────────────────────────
+  const accessToken = req.headers["x-access-token"] as string | undefined;
+
+  if (accessToken) {
+    try {
+      const rows = await db
+        .select()
+        .from(paymentSubmissionsTable)
+        .where(
+          and(
+            eq(paymentSubmissionsTable.accessToken, accessToken),
+            eq(paymentSubmissionsTable.status, "approved"),
+          ),
+        )
+        .limit(1);
+
+      if (!rows.length) {
+        res.status(401).json({ error: "Invalid or expired access token. Please re-verify your subscription on the Dashboard.", code: "INVALID_TOKEN" });
+        return;
+      }
+
+      const sub = rows[0]!;
+
+      // Check subscription expiry
+      if (sub.expiresAt && new Date(sub.expiresAt) < new Date()) {
+        res.status(402).json({ error: "Your subscription has expired. Please renew to continue generating content.", code: "SUBSCRIPTION_EXPIRED" });
+        return;
+      }
+
+      const limit = PLAN_LIMITS[sub.plan] ?? 1;
+
+      // Agency = unlimited, skip limit check
+      if (limit !== Infinity) {
+        const now = new Date();
+        const resetAt = sub.usageResetAt ? new Date(sub.usageResetAt) : null;
+        const needsReset = !resetAt || !isSameMonth(resetAt, now);
+
+        if (needsReset) {
+          // First use this month — reset counter and allow
+          await db
+            .update(paymentSubmissionsTable)
+            .set({ usageCount: 1, usageResetAt: now })
+            .where(eq(paymentSubmissionsTable.id, sub.id));
+        } else {
+          // Check against monthly limit
+          const currentUsage = sub.usageCount ?? 0;
+          if (currentUsage >= limit) {
+            res.status(429).json({
+              error: `Monthly limit of ${limit} generations reached for your ${sub.plan} plan. Upgrade to generate more.`,
+              code: "LIMIT_EXCEEDED",
+              used: currentUsage,
+              limit,
+              plan: sub.plan,
+            });
+            return;
+          }
+          // Increment usage
+          await db
+            .update(paymentSubmissionsTable)
+            .set({ usageCount: currentUsage + 1 })
+            .where(eq(paymentSubmissionsTable.id, sub.id));
+        }
+      }
+    } catch (err) {
+      req.log.error({ err }, "Token validation failed");
+      // Don't block generation on DB errors — log and continue
+    }
+  }
+  // No token = free tier, falls through (client enforces 1-gen limit via localStorage)
 
   const { feature, inputs } = parsed.data;
 

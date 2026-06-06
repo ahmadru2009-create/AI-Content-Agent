@@ -77,6 +77,18 @@ export const PLAN_SUPPORT: Record<PlanId, string> = {
 // ─── Subscription localStorage helpers ────────────────────────────────────────
 const SUB_KEY = "cf_subscription";
 const USAGE_KEY = "cf_usage";
+const TOKEN_KEY = "cf_access_token";
+
+// ─── Access token helpers (server-side enforcement) ───────────────────────────
+export function getAccessToken(): string | null {
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+export function setAccessToken(token: string) {
+  try { localStorage.setItem(TOKEN_KEY, token); } catch {}
+}
+export function clearAccessToken() {
+  try { localStorage.removeItem(TOKEN_KEY); } catch {}
+}
 
 export function getSubscription(): Subscription | null {
   try {

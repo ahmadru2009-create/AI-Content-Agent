@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import {
   setSubscription, clearSubscription, getSubscription, getDaysRemaining,
+  setAccessToken, clearAccessToken,
   getUsage, PLAN_LABELS, PLAN_PRICES, PLAN_COLORS, PLAN_TOOLS, PLAN_LIMITS,
   type PlanId, type Subscription,
 } from "../lib/subscription";
@@ -69,7 +70,7 @@ export default function Dashboard() {
       if (!res.ok) throw new Error(data.error ?? "Failed to check status");
       setStatus(data);
 
-      // If approved, save to localStorage
+      // If approved, save to localStorage and store access token for server-side enforcement
       if (data.status === "approved" && data.plan && data.expiresAt) {
         const sub: Subscription = {
           plan: data.plan as import("../lib/subscription").PaidPlanId,
@@ -81,6 +82,10 @@ export default function Dashboard() {
         };
         setSubscription(sub);
         setLocalSub(sub);
+        // Store server-issued access token so API calls are server-validated
+        if ((data as StatusResponse & { accessToken?: string }).accessToken) {
+          setAccessToken((data as StatusResponse & { accessToken?: string }).accessToken!);
+        }
       }
     } catch (err) {
       setError((err as Error).message);
@@ -91,6 +96,7 @@ export default function Dashboard() {
 
   const logout = () => {
     clearSubscription();
+    clearAccessToken();
     setLocalSub(null);
     setStatus(null);
     setEmail("");

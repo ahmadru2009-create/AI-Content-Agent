@@ -14,6 +14,8 @@ export const paymentSubmissionsTable = pgTable("payment_submissions", {
   accessToken: text("access_token"),
   expiresAt: timestamp("expires_at"),
   adminNote: text("admin_note"),
+  usageCount: integer("usage_count").notNull().default(0),
+  usageResetAt: timestamp("usage_reset_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   approvedAt: timestamp("approved_at"),
 });

@@ -9,6 +9,7 @@ import {
 import {
   getSubscription, getDaysRemaining, canAccessTool,
   getUsage, incrementUsage, getRemainingGenerations, hasGenerationsLeft,
+  getAccessToken,
   PLAN_LABELS, PLAN_COLORS, PLAN_LIMITS, PLAN_PRICES, PLAN_PDF,
   type Subscription, type PlanId,
 } from "../lib/subscription";
@@ -46,13 +47,33 @@ function useStream() {
     setItems([]); setDone(false); setError(null);
     setLoading(true);
     try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      const token = getAccessToken();
+      if (token) headers["X-Access-Token"] = token;
+
       const res = await fetch("/api/openai/feature-generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ feature, inputs }),
         signal: ctrl.signal,
       });
-      if (!res.ok) throw new Error(`${res.status}`);
+      if (!res.ok) {
+        // Parse server error for plan enforcement messages
+        try {
+          const errBody = await res.json() as { error?: string; code?: string; used?: number; limit?: number; plan?: string };
+          if (res.status === 429 && errBody.code === "LIMIT_EXCEEDED") {
+            setError(`limit_exceeded:${errBody.plan ?? "starter"}:${errBody.used ?? 0}:${errBody.limit ?? 30}`);
+          } else if (res.status === 402 && errBody.code === "SUBSCRIPTION_EXPIRED") {
+            setError("subscription_expired");
+          } else {
+            setError(errBody.error ?? `Request failed (${res.status})`);
+          }
+        } catch {
+          setError(`Request failed (${res.status})`);
+        }
+        setLoading(false);
+        return;
+      }
       const reader = res.body!.getReader();
       const dec = new TextDecoder();
       let buf = "";
@@ -995,7 +1016,42 @@ export default function Tools() {
 
                     {/* Output */}
                     <div>
-                      {error && <ErrorBanner msg={error} />}
+                      {error && (() => {
+                        if (error.startsWith("limit_exceeded:")) {
+                          const [, plan, used, limit] = error.split(":");
+                          return (
+                            <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl px-5 py-4 mb-4">
+                              <div className="flex items-center gap-2 mb-2">
+                                <Crown className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                                <span className="text-amber-400 font-bold text-sm">Monthly Limit Reached</span>
+                              </div>
+                              <p className="text-zinc-400 text-sm mb-3">
+                                You've used <strong className="text-white">{used}/{limit}</strong> generations this month on the <strong className="text-white capitalize">{plan}</strong> plan.
+                              </p>
+                              <button onClick={() => setLocation("/pricing")}
+                                className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-black py-2.5 px-4 rounded-xl font-bold text-sm transition-colors">
+                                <Crown className="w-4 h-4" />Upgrade Plan →
+                              </button>
+                            </div>
+                          );
+                        }
+                        if (error === "subscription_expired") {
+                          return (
+                            <div className="bg-red-500/10 border border-red-500/20 rounded-2xl px-5 py-4 mb-4">
+                              <div className="flex items-center gap-2 mb-2">
+                                <Clock className="w-4 h-4 text-red-400 flex-shrink-0" />
+                                <span className="text-red-400 font-bold text-sm">Subscription Expired</span>
+                              </div>
+                              <p className="text-zinc-400 text-sm mb-3">Your subscription has expired. Renew to continue generating content.</p>
+                              <button onClick={() => setLocation("/pricing")}
+                                className="flex items-center gap-2 bg-white hover:bg-zinc-100 text-black py-2.5 px-4 rounded-xl font-bold text-sm transition-colors">
+                                Renew Subscription →
+                              </button>
+                            </div>
+                          );
+                        }
+                        return <ErrorBanner msg={error} />;
+                      })()}
 
                       {loading && items.length === 0 && (
                         <div className="flex flex-col items-center justify-center py-20 text-zinc-600">

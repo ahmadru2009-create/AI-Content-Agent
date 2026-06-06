@@ -86,6 +86,9 @@ router.get("/payments/check", async (req, res) => {
         expiresAt: approved.expiresAt,
         activatedAt: approved.approvedAt,
         daysRemaining,
+        accessToken: approved.accessToken,
+        usageCount: approved.usageCount ?? 0,
+        usageResetAt: approved.usageResetAt,
       });
       return;
     }
