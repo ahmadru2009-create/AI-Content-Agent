@@ -16,6 +16,9 @@ export const paymentSubmissionsTable = pgTable("payment_submissions", {
   adminNote: text("admin_note"),
   usageCount: integer("usage_count").notNull().default(0),
   usageResetAt: timestamp("usage_reset_at"),
+  // Razorpay auto-verification fields
+  razorpayOrderId: text("razorpay_order_id"),
+  razorpayPaymentId: text("razorpay_payment_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   approvedAt: timestamp("approved_at"),
 });
@@ -28,6 +31,10 @@ export const insertPaymentSubmissionSchema = createInsertSchema(
   adminNote: true,
   approvedAt: true,
   createdAt: true,
+  razorpayOrderId: true,
+  razorpayPaymentId: true,
+  usageCount: true,
+  usageResetAt: true,
 });
 
 export type InsertPaymentSubmission = z.infer<typeof insertPaymentSubmissionSchema>;

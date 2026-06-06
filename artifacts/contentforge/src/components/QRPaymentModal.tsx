@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, CheckCircle2, Copy, Check, Rocket, Crown, Building2 } from "lucide-react";
+import {
+  X, CheckCircle2, Copy, Check, Rocket, Crown, Building2,
+  Loader2, Zap, CreditCard, Smartphone,
+} from "lucide-react";
 import QRCode from "react-qr-code";
+import { setSubscription, setAccessToken } from "../lib/subscription";
+import type { PaidPlanId } from "../lib/subscription";
 
 export interface Plan {
   id: string;
@@ -37,6 +42,37 @@ const WA_ICON = (
   </svg>
 );
 
+// ─── Razorpay types ───────────────────────────────────────────────────────────
+declare global {
+  interface Window {
+    Razorpay: new (options: RzpOptions) => { open(): void };
+  }
+}
+interface RzpOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill: { name: string; email: string; contact: string };
+  theme: { color: string };
+  handler: (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => void;
+  modal?: { ondismiss?: () => void };
+}
+
+function loadRazorpayScript(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (typeof window.Razorpay !== "undefined") { resolve(); return; }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Failed to load payment gateway"));
+    document.head.appendChild(script);
+  });
+}
+
+// ─── Helper components ────────────────────────────────────────────────────────
 function CopyBtn({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -83,6 +119,203 @@ function UpiQRCode({ planId, amount }: { planId: string; amount: number }) {
   );
 }
 
+// ─── Razorpay checkout section ────────────────────────────────────────────────
+function RazorpaySection({
+  plan,
+  amount,
+  onSuccess,
+}: {
+  plan: Plan;
+  amount: number;
+  onSuccess: (data: { accessToken: string; name: string; expiresAt: string; submissionId: string }) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ name: "", email: "", whatsapp: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handlePay = async () => {
+    if (!form.name.trim() || !form.email.trim() || !form.whatsapp.trim()) {
+      setError("Please fill in all fields.");
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    try {
+      // 1. Create Razorpay order
+      const orderRes = await fetch("/api/payments/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: plan.id, name: form.name, email: form.email, whatsapp: form.whatsapp }),
+      });
+      const orderData = await orderRes.json() as { orderId?: string; amount?: number; keyId?: string; error?: string; code?: string };
+
+      if (!orderRes.ok) {
+        if (orderData.code === "RAZORPAY_NOT_CONFIGURED") {
+          setError("Online payment is not set up yet. Please use the manual UPI transfer below.");
+        } else {
+          setError(orderData.error ?? "Failed to create order");
+        }
+        setLoading(false);
+        return;
+      }
+
+      // 2. Load Razorpay script
+      await loadRazorpayScript();
+
+      // 3. Open Razorpay checkout
+      const rzp = new window.Razorpay({
+        key: orderData.keyId!,
+        amount: orderData.amount!,
+        currency: "INR",
+        name: "ContentForge AI",
+        description: `${plan.name} Plan — ₹${amount}/month`,
+        order_id: orderData.orderId!,
+        prefill: { name: form.name, email: form.email, contact: form.whatsapp },
+        theme: { color: "#7c3aed" },
+        handler: async (response) => {
+          // 4. Verify payment server-side and auto-activate
+          try {
+            const verifyRes = await fetch("/api/payments/razorpay-verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+                plan: plan.id,
+                name: form.name,
+                email: form.email,
+                whatsapp: form.whatsapp,
+              }),
+            });
+            const verifyData = await verifyRes.json() as {
+              status?: string; accessToken?: string; expiresAt?: string;
+              activatedAt?: string; name?: string; submissionId?: string; error?: string;
+            };
+
+            if (!verifyRes.ok || !verifyData.accessToken) {
+              setError(verifyData.error ?? "Verification failed. Contact support.");
+              setLoading(false);
+              return;
+            }
+
+            // 5. Store subscription + token immediately (no manual approval needed)
+            setSubscription({
+              plan: plan.id as PaidPlanId,
+              email: form.email,
+              expiresAt: verifyData.expiresAt!,
+              activatedAt: verifyData.activatedAt ?? new Date().toISOString(),
+              name: form.name,
+              submissionId: verifyData.submissionId!,
+            });
+            setAccessToken(verifyData.accessToken);
+
+            onSuccess({
+              accessToken: verifyData.accessToken,
+              name: form.name,
+              expiresAt: verifyData.expiresAt!,
+              submissionId: verifyData.submissionId!,
+            });
+          } catch {
+            setError("Payment made but activation failed. Contact support with your payment ID.");
+            setLoading(false);
+          }
+        },
+        modal: { ondismiss: () => setLoading(false) },
+      });
+      rzp.open();
+    } catch (err) {
+      setError((err as Error).message ?? "Payment failed. Please try again.");
+      setLoading(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="w-full flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white py-3.5 rounded-2xl font-bold text-sm transition-colors"
+      >
+        <CreditCard className="w-4 h-4" />
+        Pay Instantly — Card / UPI / Netbanking
+      </button>
+    );
+  }
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
+      <div className="flex items-center gap-2 mb-1">
+        <Zap className="w-4 h-4 text-violet-400" />
+        <span className="text-sm font-bold text-white">Quick checkout</span>
+        <button onClick={() => setOpen(false)} className="ml-auto text-zinc-600 hover:text-zinc-400 text-xs">Cancel</button>
+      </div>
+      <input
+        value={form.name}
+        onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+        placeholder="Your name"
+        className="w-full bg-zinc-900 border border-white/10 focus:border-violet-500/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:outline-none transition-colors"
+      />
+      <input
+        type="email"
+        value={form.email}
+        onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+        placeholder="Email address"
+        className="w-full bg-zinc-900 border border-white/10 focus:border-violet-500/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:outline-none transition-colors"
+      />
+      <input
+        type="tel"
+        value={form.whatsapp}
+        onChange={e => setForm(f => ({ ...f, whatsapp: e.target.value }))}
+        placeholder="WhatsApp number (10 digits)"
+        className="w-full bg-zinc-900 border border-white/10 focus:border-violet-500/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:outline-none transition-colors"
+      />
+      {error && <p className="text-red-400 text-xs font-medium">{error}</p>}
+      <button
+        onClick={handlePay}
+        disabled={loading}
+        className="w-full flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white py-3.5 rounded-2xl font-bold text-sm transition-colors"
+      >
+        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+        {loading ? "Opening payment…" : `Pay ₹${amount.toLocaleString("en-IN")} Now`}
+      </button>
+      <p className="text-zinc-600 text-xs text-center flex items-center justify-center gap-1">
+        <Smartphone className="w-3 h-3" />
+        Powered by Razorpay · Supports UPI, Cards, Netbanking, Wallets
+      </p>
+    </motion.div>
+  );
+}
+
+// ─── Success overlay ──────────────────────────────────────────────────────────
+function SuccessOverlay({ name, plan, navigate }: { name: string; plan: Plan; navigate: (path: string) => void }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className="text-center py-4 space-y-4"
+    >
+      <div className="w-16 h-16 bg-green-500/10 rounded-2xl flex items-center justify-center mx-auto">
+        <CheckCircle2 className="w-8 h-8 text-green-400" />
+      </div>
+      <div>
+        <h3 className="font-extrabold text-xl mb-1">You're all set, {name.split(" ")[0]}!</h3>
+        <p className="text-zinc-400 text-sm">
+          Your <strong className="text-white">{plan.name} plan</strong> is now active. Start generating content instantly.
+        </p>
+      </div>
+      <button
+        onClick={() => navigate("/tools")}
+        className="w-full flex items-center justify-center gap-2 bg-white text-black py-4 rounded-2xl font-bold text-base hover:bg-zinc-100 transition-all"
+      >
+        <Zap className="w-5 h-5" />
+        Go to AI Tools →
+      </button>
+    </motion.div>
+  );
+}
+
+// ─── Main modal ───────────────────────────────────────────────────────────────
 export function QRPaymentModal({
   plan,
   onClose,
@@ -92,9 +325,15 @@ export function QRPaymentModal({
   onClose: () => void;
   navigate: (path: string) => void;
 }) {
+  const [activated, setActivated] = useState<{ name: string } | null>(null);
+
   const handleConfirm = () => {
     onClose();
     setTimeout(() => navigate(`/confirm?plan=${plan?.id}`), 120);
+  };
+
+  const handleRazorpaySuccess = (data: { name: string }) => {
+    setActivated({ name: data.name });
   };
 
   const amount = plan ? (PLAN_AMOUNTS[plan.id] ?? 0) : 0;
@@ -110,7 +349,7 @@ export function QRPaymentModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
           className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm"
-          onClick={onClose}
+          onClick={activated ? undefined : onClose}
         >
           <motion.div
             key="qr-panel"
@@ -119,80 +358,100 @@ export function QRPaymentModal({
             exit={{ y: 60, opacity: 0, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 320, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="bg-zinc-950 border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 w-full sm:max-w-sm relative mx-0 sm:mx-4"
+            className="bg-zinc-950 border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 w-full sm:max-w-sm relative mx-0 sm:mx-4 max-h-[90vh] overflow-y-auto"
             data-testid="qr-modal"
           >
             <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-5 sm:hidden" />
 
-            <button
-              onClick={onClose}
-              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            {/* Plan badge */}
-            <div className="text-center mb-5">
-              <div className={`inline-flex items-center gap-2 border px-3 py-1.5 rounded-full text-sm font-bold mb-3 ${colorCls}`}>
-                {PLAN_ICONS[plan.id]}
-                {plan.name} Plan
-              </div>
-              <div className="text-4xl font-black mb-1">
-                {plan.price}
-                <span className="text-lg text-zinc-500 font-medium">{plan.period}</span>
-              </div>
-              <p className="text-zinc-500 text-sm">Scan QR · Amount auto-fills · Pay instantly</p>
-            </div>
-
-            {/* QR Code */}
-            <motion.div
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
-              className="flex justify-center mb-5"
-            >
-              <UpiQRCode planId={plan.id} amount={amount} />
-            </motion.div>
-
-            {/* Amount chip */}
-            <div className="flex justify-center mb-4">
-              <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/20 rounded-full px-4 py-2">
-                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                <span className="text-green-400 font-bold text-sm">
-                  ₹{amount.toLocaleString("en-IN")} auto-fills on scan
-                </span>
-              </div>
-            </div>
-
-            {/* App icons */}
-            <div className="flex justify-center gap-2 mb-5">
-              {["PhonePe", "GPay", "Paytm", "BHIM"].map((app) => (
-                <span key={app} className="text-xs bg-white/5 border border-white/10 px-2 py-1 rounded-full text-zinc-400 font-medium">
-                  {app}
-                </span>
-              ))}
-            </div>
-
-            <div className="border-t border-white/10 pt-4 space-y-3">
-              <p className="text-xs text-zinc-500 text-center">After paying, submit your transaction ID below.</p>
+            {!activated && (
               <button
-                onClick={handleConfirm}
-                data-testid="confirm-payment-btn"
-                className="flex items-center justify-center gap-2 w-full bg-white text-black py-4 rounded-2xl font-bold text-base hover:bg-zinc-100 active:scale-[0.98] transition-all"
+                onClick={onClose}
+                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
               >
-                <CheckCircle2 className="w-5 h-5" />
-                I've Paid — Submit Transaction ID
+                <X className="w-4 h-4" />
               </button>
-              <a
-                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 w-full bg-[#25D366] hover:bg-[#20bd5a] text-white py-3.5 rounded-2xl font-bold text-base transition-colors"
-              >
-                {WA_ICON}
-                Need Help? Chat on WhatsApp
-              </a>
-            </div>
+            )}
+
+            {activated ? (
+              <SuccessOverlay name={activated.name} plan={plan} navigate={navigate} />
+            ) : (
+              <>
+                {/* Plan badge */}
+                <div className="text-center mb-5">
+                  <div className={`inline-flex items-center gap-2 border px-3 py-1.5 rounded-full text-sm font-bold mb-3 ${colorCls}`}>
+                    {PLAN_ICONS[plan.id]}
+                    {plan.name} Plan
+                  </div>
+                  <div className="text-4xl font-black mb-1">
+                    {plan.price}
+                    <span className="text-lg text-zinc-500 font-medium">{plan.period}</span>
+                  </div>
+                  <p className="text-zinc-500 text-sm">Instant activation · 30 days access</p>
+                </div>
+
+                {/* ── Razorpay instant pay ── */}
+                <div className="mb-5">
+                  <RazorpaySection plan={plan} amount={amount} onSuccess={handleRazorpaySuccess} />
+                </div>
+
+                {/* Divider */}
+                <div className="flex items-center gap-3 mb-5">
+                  <div className="flex-1 h-px bg-white/10" />
+                  <span className="text-xs text-zinc-600 font-medium">or pay via UPI QR</span>
+                  <div className="flex-1 h-px bg-white/10" />
+                </div>
+
+                {/* QR Code */}
+                <motion.div
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
+                  className="flex justify-center mb-5"
+                >
+                  <UpiQRCode planId={plan.id} amount={amount} />
+                </motion.div>
+
+                {/* Amount chip */}
+                <div className="flex justify-center mb-4">
+                  <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/20 rounded-full px-4 py-2">
+                    <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                    <span className="text-green-400 font-bold text-sm">
+                      ₹{amount.toLocaleString("en-IN")} auto-fills on scan
+                    </span>
+                  </div>
+                </div>
+
+                {/* App icons */}
+                <div className="flex justify-center gap-2 mb-5">
+                  {["PhonePe", "GPay", "Paytm", "BHIM"].map((app) => (
+                    <span key={app} className="text-xs bg-white/5 border border-white/10 px-2 py-1 rounded-full text-zinc-400 font-medium">
+                      {app}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="border-t border-white/10 pt-4 space-y-3">
+                  <p className="text-xs text-zinc-500 text-center">After paying via QR, submit your transaction ID for manual verification.</p>
+                  <button
+                    onClick={handleConfirm}
+                    data-testid="confirm-payment-btn"
+                    className="flex items-center justify-center gap-2 w-full bg-white/10 hover:bg-white/20 text-white py-3 rounded-2xl font-bold text-sm transition-all border border-white/10"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    I've Paid via QR — Submit Transaction ID
+                  </button>
+                  <a
+                    href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-2 w-full bg-[#25D366] hover:bg-[#20bd5a] text-white py-3.5 rounded-2xl font-bold text-base transition-colors"
+                  >
+                    {WA_ICON}
+                    Need Help? Chat on WhatsApp
+                  </a>
+                </div>
+              </>
+            )}
           </motion.div>
         </motion.div>
       )}
