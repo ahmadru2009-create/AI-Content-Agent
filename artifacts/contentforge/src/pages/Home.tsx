@@ -306,10 +306,13 @@ export default function Home() {
               <p className="text-zinc-500 text-xs font-medium uppercase tracking-wider mt-0.5">AI-Powered Content Automation Agent</p>
             </div>
           </div>
-          <motion.button onClick={scrollToPricing} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}
-            className="flex bg-white text-black px-5 py-2.5 rounded-full font-bold text-sm shadow-[0_0_20px_rgba(255,255,255,0.2)]">
-            View Pricing
-          </motion.button>
+          <div className="flex items-center gap-3">
+            <motion.button onClick={scrollToPricing} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}
+              className="hidden sm:flex bg-white text-black px-5 py-2.5 rounded-full font-bold text-sm shadow-[0_0_20px_rgba(255,255,255,0.2)]">
+              View Pricing
+            </motion.button>
+            <AuthNav />
+          </div>
         </header>
 
         {/* Hero */}

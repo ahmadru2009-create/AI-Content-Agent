@@ -371,12 +371,13 @@ export default function Generate() {
             {hasUsedFreeTrial && (
               <button
                 onClick={() => setLocation("/pricing")}
-                className="flex items-center gap-2 text-sm font-bold bg-violet-600 hover:bg-violet-500 px-4 py-2 rounded-xl transition-colors"
+                className="hidden sm:flex items-center gap-2 text-sm font-bold bg-violet-600 hover:bg-violet-500 px-4 py-2 rounded-xl transition-colors"
               >
                 <Crown className="w-4 h-4" />
                 Upgrade
               </button>
             )}
+            <AuthNav size="sm" />
           </div>
         </header>
 

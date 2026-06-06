@@ -140,17 +140,20 @@ export default function Pricing() {
       <div className="max-w-6xl mx-auto px-6 py-8">
 
         {/* Header */}
-        <header className="flex items-center gap-4 mb-16">
-          <button onClick={() => setLocation("/")} data-testid="back-btn"
-            className="w-10 h-10 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center hover:bg-zinc-800 transition-colors">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
-              <Zap className="text-black w-4 h-4" />
+        <header className="flex items-center justify-between gap-4 mb-16">
+          <div className="flex items-center gap-4">
+            <button onClick={() => setLocation("/")} data-testid="back-btn"
+              className="w-10 h-10 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center hover:bg-zinc-800 transition-colors">
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
+                <Zap className="text-black w-4 h-4" />
+              </div>
+              <span className="font-extrabold text-lg">ContentForge AI</span>
             </div>
-            <span className="font-extrabold text-lg">ContentForge AI</span>
           </div>
+          <AuthNav />
         </header>
 
         {/* Hero */}

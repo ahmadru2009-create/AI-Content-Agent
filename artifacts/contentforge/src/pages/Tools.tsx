@@ -875,15 +875,12 @@ export default function Tools() {
               <Copy className="w-3.5 h-3.5" />Copy All
             </button>
           )}
-          {sub ? (
-            <button onClick={() => setLocation("/dashboard")} className="flex items-center gap-1.5 text-xs font-bold border border-white/10 hover:bg-white/5 px-3 py-1.5 rounded-lg transition-colors">
-              <Shield className="w-3.5 h-3.5" />Dashboard
-            </button>
-          ) : (
-            <button onClick={() => setLocation("/pricing")} className="flex items-center gap-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-500 px-3 py-1.5 rounded-lg transition-colors">
+          {!sub && (
+            <button onClick={() => setLocation("/pricing")} className="hidden sm:flex items-center gap-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-500 px-3 py-1.5 rounded-lg transition-colors">
               <Crown className="w-3.5 h-3.5" />Upgrade
             </button>
           )}
+          <AuthNav size="sm" />
         </div>
       </header>
 
