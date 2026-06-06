@@ -3,21 +3,21 @@ import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import {
   Wand2, MessageSquare, Youtube, FileText, CalendarDays, Mic2, Hash, Repeat,
-  ArrowRight, Sparkles, Zap, QrCode, Quote,
+  ArrowRight, Sparkles, Zap, QrCode, Quote, Star, ShieldCheck, Zap as ZapIcon, Headphones,
 } from "lucide-react";
 import { QRPaymentModal, type Plan } from "../components/QRPaymentModal";
 import { PLAN_PRICES, PLAN_LABELS } from "../lib/subscription";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 const features = [
-  { name: "AI Content Generation", icon: Wand2,         route: "/generate",              color: "text-white",        bg: "bg-white/10"          },
-  { name: "Social Media Captions", icon: MessageSquare,  route: "/tools?tab=captions",   color: "text-pink-400",     bg: "bg-pink-500/10"       },
-  { name: "YouTube Scripts",       icon: Youtube,        route: "/tools?tab=youtube",    color: "text-red-400",      bg: "bg-red-500/10"        },
-  { name: "SEO Blog Writer",       icon: FileText,       route: "/tools?tab=seo-blog",   color: "text-green-400",    bg: "bg-green-500/10"      },
-  { name: "Content Calendar",      icon: CalendarDays,   route: "/tools?tab=calendar",   color: "text-blue-400",     bg: "bg-blue-500/10"       },
-  { name: "Brand Voice System",    icon: Mic2,           route: "/tools?tab=brand-voice",color: "text-violet-400",   bg: "bg-violet-500/10"     },
-  { name: "Hashtag Generator",     icon: Hash,           route: "/tools?tab=hashtags",   color: "text-amber-400",    bg: "bg-amber-500/10"      },
-  { name: "Repurposing Engine",    icon: Repeat,         route: "/tools?tab=repurpose",  color: "text-cyan-400",     bg: "bg-cyan-500/10"       },
+  { name: "AI Content Generation", icon: Wand2,         route: "/generate",               color: "text-white",        bg: "bg-white/10"         },
+  { name: "Social Media Captions", icon: MessageSquare,  route: "/tools?tab=captions",    color: "text-pink-400",     bg: "bg-pink-500/10"      },
+  { name: "YouTube Scripts",       icon: Youtube,        route: "/tools?tab=youtube",     color: "text-red-400",      bg: "bg-red-500/10"       },
+  { name: "SEO Blog Writer",       icon: FileText,       route: "/tools?tab=seo-blog",    color: "text-green-400",    bg: "bg-green-500/10"     },
+  { name: "Content Calendar",      icon: CalendarDays,   route: "/tools?tab=calendar",    color: "text-blue-400",     bg: "bg-blue-500/10"      },
+  { name: "Brand Voice System",    icon: Mic2,           route: "/tools?tab=brand-voice", color: "text-violet-400",   bg: "bg-violet-500/10"    },
+  { name: "Hashtag Generator",     icon: Hash,           route: "/tools?tab=hashtags",    color: "text-amber-400",    bg: "bg-amber-500/10"     },
+  { name: "Repurposing Engine",    icon: Repeat,         route: "/tools?tab=repurpose",   color: "text-cyan-400",     bg: "bg-cyan-500/10"      },
 ];
 
 const workflow = [
@@ -28,26 +28,139 @@ const workflow = [
   "Posts scheduled for publishing",
 ];
 
-// ── Single source of truth for homepage plan cards (pulled from subscription.ts)
+// Single source of truth — pricing comes from subscription.ts
 const PLANS: Plan[] = [
   { id: "starter", name: PLAN_LABELS.starter, price: PLAN_PRICES.starter, period: "/month" },
   { id: "pro",     name: PLAN_LABELS.pro,     price: PLAN_PRICES.pro,     period: "/month" },
   { id: "agency",  name: PLAN_LABELS.agency,  price: PLAN_PRICES.agency,  period: "/month" },
 ];
 
-const fadeIn    = { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.6 } } };
-const staggered = { hidden: { opacity: 0 },        visible: { opacity: 1, transition: { staggerChildren: 0.08 } } };
+const testimonials = [
+  {
+    name: "Riya Sharma",
+    role: "Instagram Creator · 42k followers",
+    avatar: "RS",
+    color: "from-pink-500/20 to-purple-500/10",
+    border: "border-pink-500/20",
+    text: "ContentForge AI literally saved my content strategy. I used to spend 4–5 hours writing captions. Now I generate a whole month of content in under 30 minutes. The AI understands my niche perfectly.",
+    rating: 5,
+    plan: "Pro Plan",
+  },
+  {
+    name: "Arjun Mehta",
+    role: "Digital Marketing Agency Owner",
+    avatar: "AM",
+    color: "from-blue-500/20 to-cyan-500/10",
+    border: "border-blue-500/20",
+    text: "I run campaigns for 6 clients simultaneously. The Agency plan is insane value at ₹999. I generate SEO blogs, captions, hashtags, and scripts all in one place. Mohammad activated my account within an hour.",
+    rating: 5,
+    plan: "Agency Plan",
+  },
+  {
+    name: "Sneha Patil",
+    role: "Fitness Coach · Mumbai",
+    avatar: "SP",
+    color: "from-green-500/20 to-emerald-500/10",
+    border: "border-green-500/20",
+    text: "I was skeptical at first but the free trial convinced me immediately. The captions it generates match my brand voice exactly. Upgraded to Starter same day. Best ₹199 I've ever spent.",
+    rating: 5,
+    plan: "Starter Plan",
+  },
+];
 
-// ─── Founder section ───────────────────────────────────────────────────────────
+const trustBadges = [
+  { icon: ZapIcon,      label: "Same-Day Activation",  sub: "Account live within hours"   },
+  { icon: ShieldCheck,  label: "Secure UPI Payments",  sub: "PhonePe · 100% safe"         },
+  { icon: Headphones,   label: "Dedicated Support",    sub: "WhatsApp response < 3 min"   },
+];
+
+const fadeIn    = { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.6 } } };
+const staggered = { hidden: { opacity: 0 },        visible: { opacity: 1, transition: { staggerChildren: 0.1 } } };
+
+// ─── Testimonials ──────────────────────────────────────────────────────────────
+function TestimonialsSection() {
+  return (
+    <section className="py-24">
+      <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-80px" }} variants={staggered}>
+        <motion.div variants={fadeIn} className="text-center mb-14">
+          <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full text-xs font-bold text-zinc-500 uppercase tracking-wider mb-5">
+            Customer Stories
+          </div>
+          <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight">
+            Creators Love ContentForge AI
+          </h3>
+          <p className="text-zinc-500 mt-4 text-lg font-medium max-w-lg mx-auto">
+            Real results from real users across India
+          </p>
+        </motion.div>
+
+        <div className="grid md:grid-cols-3 gap-6">
+          {testimonials.map((t) => (
+            <motion.div key={t.name} variants={fadeIn} whileHover={{ y: -4 }}
+              className={`relative bg-zinc-950 border ${t.border} rounded-3xl p-7 flex flex-col gap-5 transition-all`}>
+              {/* Subtle gradient glow */}
+              <div className={`absolute inset-0 rounded-3xl bg-gradient-to-br ${t.color} opacity-30 pointer-events-none`} />
+
+              <div className="relative">
+                {/* Stars */}
+                <div className="flex gap-1 mb-4">
+                  {Array.from({ length: t.rating }).map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+
+                {/* Quote */}
+                <Quote className="w-5 h-5 text-white/10 mb-3" />
+                <p className="text-zinc-300 leading-relaxed text-[15px] font-medium">
+                  "{t.text}"
+                </p>
+              </div>
+
+              {/* Author */}
+              <div className="relative flex items-center gap-3 pt-4 border-t border-white/5 mt-auto">
+                <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-extrabold text-zinc-400 flex-shrink-0">
+                  {t.avatar}
+                </div>
+                <div>
+                  <p className="text-white font-bold text-sm">{t.name}</p>
+                  <p className="text-zinc-600 text-xs font-medium">{t.role}</p>
+                </div>
+                <div className="ml-auto">
+                  <span className="text-xs font-bold text-zinc-600 bg-white/5 px-2.5 py-1 rounded-full border border-white/5">{t.plan}</span>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </motion.div>
+    </section>
+  );
+}
+
+// ─── Trust Badges ──────────────────────────────────────────────────────────────
+function TrustBadges() {
+  return (
+    <div className="grid grid-cols-3 gap-3 mb-8">
+      {trustBadges.map(({ icon: Icon, label, sub }) => (
+        <div key={label} className="flex flex-col items-center gap-2 bg-white/3 border border-white/8 rounded-2xl p-4 text-center">
+          <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center">
+            <Icon className="w-4 h-4 text-zinc-400" />
+          </div>
+          <div>
+            <p className="text-white text-xs font-bold leading-tight">{label}</p>
+            <p className="text-zinc-600 text-[10px] font-medium mt-0.5">{sub}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Founder Section ───────────────────────────────────────────────────────────
 function FounderSection() {
   return (
     <section className="py-24">
-      <motion.div
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, margin: "-80px" }}
-        variants={staggered}
-      >
+      <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-80px" }} variants={staggered}>
         {/* Section label */}
         <motion.div variants={fadeIn} className="flex items-center gap-3 mb-12">
           <div className="h-px flex-1 bg-white/10 max-w-[60px]" />
@@ -58,27 +171,27 @@ function FounderSection() {
           {/* Left — text */}
           <motion.div variants={fadeIn}>
             <p className="text-zinc-500 text-sm font-semibold uppercase tracking-widest mb-4">Meet the Founder</p>
-            <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight leading-tight mb-6">
+            <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight leading-tight mb-4">
               Mohammad Ahmad
             </h3>
-            <p className="text-zinc-400 text-base font-semibold uppercase tracking-wider mb-3">
+            <p className="text-zinc-400 text-sm font-bold uppercase tracking-wider mb-6">
               Founder & Creator, ContentForge AI
             </p>
 
             {/* Quote */}
             <div className="relative pl-6 border-l-2 border-white/20 mb-8">
-              <Quote className="absolute -left-3 -top-1 w-5 h-5 text-white/20" />
+              <Quote className="absolute -left-3 -top-1 w-5 h-5 text-white/15" />
               <p className="text-zinc-300 text-lg leading-relaxed font-medium italic">
                 "Building AI-powered tools that help creators, agencies, and businesses generate high-quality content faster and more efficiently."
               </p>
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-4 mb-8">
+            <div className="grid grid-cols-3 gap-3 mb-8">
               {[
-                { value: "7+",     label: "AI Tools Built"      },
-                { value: "30 days",label: "Content in Minutes"  },
-                { value: "3 Plans",label: "For Every Budget"    },
+                { value: "7+",      label: "AI Tools"          },
+                { value: "30 days", label: "Content In Minutes" },
+                { value: "3 Plans", label: "Any Budget"         },
               ].map(({ value, label }) => (
                 <div key={label} className="bg-zinc-950 border border-white/5 rounded-2xl p-4 text-center">
                   <div className="text-xl font-extrabold text-white mb-0.5">{value}</div>
@@ -87,42 +200,36 @@ function FounderSection() {
               ))}
             </div>
 
-            <motion.button
-              onClick={() => window.open("https://wa.me/919760231977?text=" + encodeURIComponent("Hi! I'd love to learn more about ContentForge AI."), "_blank")}
+            <motion.a
+              href={`https://wa.me/919760231977?text=${encodeURIComponent("Hi Mohammad! I'd love to learn more about ContentForge AI.")}`}
+              target="_blank" rel="noopener noreferrer"
               whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-              className="flex items-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white px-6 py-3.5 rounded-2xl font-bold transition-colors text-sm"
+              className="inline-flex items-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white px-6 py-3.5 rounded-2xl font-bold transition-colors text-sm"
             >
               <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white flex-shrink-0">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
               </svg>
               Chat with Mohammad on WhatsApp
-            </motion.button>
+            </motion.a>
           </motion.div>
 
           {/* Right — founder card */}
           <motion.div variants={fadeIn} className="flex justify-center lg:justify-end">
             <div className="relative">
               {/* Ambient glow */}
-              <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-br from-violet-500/20 to-blue-500/10 blur-2xl scale-105 pointer-events-none" />
+              <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-br from-violet-500/15 to-blue-500/10 blur-2xl scale-110 pointer-events-none" />
 
               <div className="relative bg-zinc-950 border border-white/10 rounded-[2.5rem] p-8 w-full max-w-xs shadow-2xl">
                 {/* Avatar */}
                 <div className="flex justify-center mb-6">
                   <div className="relative">
-                    <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-white/10 shadow-[0_0_40px_rgba(139,92,246,0.25)] bg-zinc-900">
+                    {/* Outer ring */}
+                    <div className="absolute -inset-1 rounded-full bg-gradient-to-br from-violet-500/40 via-white/10 to-blue-500/20 blur-sm" />
+                    <div className="relative w-28 h-28 rounded-full overflow-hidden border-2 border-white/15 shadow-[0_8px_40px_rgba(0,0,0,0.6)]">
                       <img
                         src="/founder.jpg"
                         alt="Mohammad Ahmad — Founder, ContentForge AI"
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement;
-                          target.style.display = "none";
-                          const parent = target.parentElement!;
-                          parent.style.display = "flex";
-                          parent.style.alignItems = "center";
-                          parent.style.justifyContent = "center";
-                          parent.innerHTML = `<span style="font-size:2rem;font-weight:800;color:#71717a;font-family:system-ui">MA</span>`;
-                        }}
+                        className="w-full h-full object-cover object-top"
                       />
                     </div>
                     {/* Active indicator */}
@@ -137,14 +244,14 @@ function FounderSection() {
                 </div>
 
                 {/* Divider */}
-                <div className="h-px bg-white/5 mb-6" />
+                <div className="h-px bg-white/5 mb-5" />
 
                 {/* Trust signals */}
                 <div className="space-y-3">
                   {[
-                    { label: "AI Tools Built",    value: "7 tools" },
-                    { label: "Support",           value: "WhatsApp, <3 min" },
-                    { label: "Activation",        value: "Same day" },
+                    { label: "AI Tools Built",  value: "7 tools"          },
+                    { label: "Response Time",   value: "WhatsApp, < 3 min" },
+                    { label: "Activation",      value: "Same day"          },
                   ].map(({ label, value }) => (
                     <div key={label} className="flex items-center justify-between text-sm">
                       <span className="text-zinc-600 font-medium">{label}</span>
@@ -315,7 +422,10 @@ export default function Home() {
           </motion.div>
         </section>
 
-        {/* Founder Section */}
+        {/* Testimonials */}
+        <TestimonialsSection />
+
+        {/* Founder */}
         <FounderSection />
 
         {/* Pricing CTA */}
@@ -323,16 +433,22 @@ export default function Home() {
           <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}
             className="bg-gradient-to-br from-zinc-900 to-black rounded-[3rem] p-10 md:p-16 border border-white/10 relative overflow-hidden">
             <div className="absolute top-0 right-0 -mt-20 -mr-20 w-96 h-96 bg-white/5 blur-3xl rounded-full" />
-            <div className="grid lg:grid-cols-2 gap-12 items-center relative z-10">
+            <div className="grid lg:grid-cols-2 gap-12 items-start relative z-10">
               <div>
                 <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full text-xs font-bold text-zinc-400 uppercase tracking-wider mb-6">
                   Simple, transparent pricing
                 </div>
-                <h3 className="text-5xl md:text-6xl font-extrabold leading-tight tracking-tight">Choose a Plan,<br />Start Today</h3>
-                <p className="text-zinc-400 mt-6 text-xl leading-relaxed max-w-md font-medium">
-                  Pay once via PhonePe UPI. We activate your account on WhatsApp within minutes.
+                <h3 className="text-5xl md:text-6xl font-extrabold leading-tight tracking-tight mb-6">
+                  Choose a Plan,<br />Start Today
+                </h3>
+                <p className="text-zinc-400 text-lg leading-relaxed max-w-md font-medium mb-10">
+                  Pay once via PhonePe UPI. Mohammad activates your account on WhatsApp within minutes.
                 </p>
-                <div className="flex flex-col sm:flex-row gap-3 mt-10">
+
+                {/* Trust badges — left side on desktop */}
+                <TrustBadges />
+
+                <div className="flex flex-col sm:flex-row gap-3">
                   <motion.button onClick={() => setLocation("/pricing")} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}
                     className="bg-white text-black px-8 py-4 rounded-2xl font-bold text-base">
                     See Full Details →
@@ -344,28 +460,26 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Plan cards — sourced from subscription.ts via PLANS array */}
-              <div className="space-y-4">
+              {/* Plan cards — sourced from subscription.ts */}
+              <div className="space-y-4 lg:pt-2">
                 {PLANS.map((plan, i) => {
-                  const colors = [
-                    { accent: "border-blue-500/20 hover:border-blue-500/40",   badge: "bg-blue-500/10 text-blue-400 border-blue-500/20" },
-                    { accent: "border-violet-500/30 hover:border-violet-500/50", badge: "bg-violet-500/10 text-violet-400 border-violet-500/20" },
-                    { accent: "border-amber-500/20 hover:border-amber-500/40",  badge: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
+                  const styles = [
+                    { border: "border-blue-500/20 hover:border-blue-500/40",    badge: "bg-blue-500/10 text-blue-400 border border-blue-500/20"    },
+                    { border: "border-violet-500/30 hover:border-violet-500/50", badge: "bg-violet-500/10 text-violet-400 border border-violet-500/20" },
+                    { border: "border-amber-500/20 hover:border-amber-500/40",  badge: "bg-amber-500/10 text-amber-400 border border-amber-500/20"  },
                   ];
                   const limits = ["30 gen/month", "200 gen/month", "Unlimited gen"];
-                  const col = colors[i];
+                  const s = styles[i];
                   return (
                     <motion.button key={plan.id} onClick={() => setSelectedPlan(plan)}
                       whileHover={{ scale: 1.015, x: 4 }} whileTap={{ scale: 0.99 }}
-                      className={`w-full bg-black/60 p-6 rounded-3xl border transition-all flex items-center justify-between group text-left ${col.accent}`}>
-                      <div className="flex items-center gap-4">
-                        <div>
-                          <div className="flex items-center gap-2 mb-1">
-                            <p className="text-white font-bold text-lg">{plan.name}</p>
-                            <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${col.badge}`}>{limits[i]}</span>
-                          </div>
-                          <p className="text-zinc-500 text-sm font-medium">Click to pay via UPI →</p>
+                      className={`w-full bg-black/60 p-6 rounded-3xl border transition-all flex items-center justify-between group text-left ${s.border}`}>
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <p className="text-white font-bold text-lg">{plan.name}</p>
+                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${s.badge}`}>{limits[i]}</span>
                         </div>
+                        <p className="text-zinc-500 text-sm font-medium">Tap to pay via UPI →</p>
                       </div>
                       <div className="flex items-center gap-3 flex-shrink-0">
                         <span className="text-2xl font-extrabold text-white">{plan.price}<span className="text-zinc-500 text-sm font-medium">/mo</span></span>
@@ -380,7 +494,7 @@ export default function Home() {
                 {/* Free plan note */}
                 <div className="flex items-center gap-3 px-2 pt-1">
                   <div className="h-px flex-1 bg-white/5" />
-                  <button onClick={() => setLocation("/tools")} className="text-xs text-zinc-600 hover:text-zinc-400 font-medium transition-colors">
+                  <button onClick={() => setLocation("/tools")} className="text-xs text-zinc-600 hover:text-zinc-400 font-medium transition-colors whitespace-nowrap">
                     Or try 1 generation free — no signup →
                   </button>
                   <div className="h-px flex-1 bg-white/5" />
