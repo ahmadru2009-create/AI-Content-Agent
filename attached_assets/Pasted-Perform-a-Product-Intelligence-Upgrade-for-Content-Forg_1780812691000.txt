@@ -1,0 +1,178 @@
+Perform a Product Intelligence Upgrade for Content Forge.
+
+Current Issue:
+
+The AI generates content, but the output feels generic and not personalized enough.
+
+Users should receive content tailored to their business, products, audience, and goals.
+
+━━━━━━━━━━━━━━━━━━━━━━
+CONTENT SAFETY
+━━━━━━━━━━━━━━━━━━━━━━
+
+Implement content moderation and safety checks.
+
+Requirements:
+
+1. Detect requests involving:
+
+   * Illegal drugs
+   * Violence
+   * Harmful activities
+   * Scams
+   * Fraud
+   * Hate content
+
+2. Refuse unsafe content generation.
+
+3. Redirect users to safe alternatives when appropriate.
+
+4. Log blocked requests for admin review.
+
+━━━━━━━━━━━━━━━━━━━━━━
+BUSINESS CONTEXT SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━
+
+Add onboarding questions for users.
+
+Before generating content, collect:
+
+* Business Name
+* Industry
+* Product Type
+* Target Audience
+* Brand Voice
+* Website
+* Instagram Handle
+
+Store this information in the user profile.
+
+Use it automatically in future generations.
+
+Example:
+
+Instead of:
+"Write an Instagram caption."
+
+Generate:
+"Write an Instagram caption for a sandal brand targeting college students in India."
+
+━━━━━━━━━━━━━━━━━━━━━━
+PRODUCT DETAILS INPUT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Add an Advanced Content Form.
+
+Allow users to specify:
+
+* Product Name
+* Product Color
+* Product Category
+* Features
+* Benefits
+* Price
+* Target Audience
+* Campaign Goal
+* Special Offers
+
+Example:
+
+If user sells only brown sandals,
+the AI should specifically generate content for brown sandals.
+
+The AI must use all provided details.
+
+━━━━━━━━━━━━━━━━━━━━━━
+IMAGE-BASED CAPTION GENERATION
+━━━━━━━━━━━━━━━━━━━━━━
+
+Add image upload functionality.
+
+Requirements:
+
+1. User uploads Instagram image.
+2. AI analyzes image.
+3. AI generates:
+
+   * Caption
+   * Hashtags
+   * CTA
+   * Alternate caption versions
+
+Use image understanding instead of relying only on text prompts.
+
+Support:
+
+* Product photos
+* Fashion photos
+* Food photos
+* Business posts
+* Reels thumbnails
+
+━━━━━━━━━━━━━━━━━━━━━━
+PERSONALIZATION ENGINE
+━━━━━━━━━━━━━━━━━━━━━━
+
+Remember user preferences.
+
+Store:
+
+* Previous generations
+* Brand voice
+* Preferred style
+* Industry
+* Audience
+
+Future generations should become increasingly personalized.
+
+━━━━━━━━━━━━━━━━━━━━━━
+MULTIPLE CONTENT STYLES
+━━━━━━━━━━━━━━━━━━━━━━
+
+Allow users to choose:
+
+* Professional
+* Luxury
+* Casual
+* Humorous
+* Viral
+* Educational
+* Storytelling
+* Sales Focused
+
+━━━━━━━━━━━━━━━━━━━━━━
+CONTENT QUALITY IMPROVEMENTS
+━━━━━━━━━━━━━━━━━━━━━━
+
+Ensure outputs are:
+
+* Specific
+* Personalized
+* Product-aware
+* Audience-aware
+* Conversion-focused
+
+Avoid generic responses.
+
+Every generated result should feel written specifically for that business.
+
+━━━━━━━━━━━━━━━━━━━━━━
+FINAL TESTING
+━━━━━━━━━━━━━━━━━━━━━━
+
+Test using:
+
+1. Brown sandal store.
+2. Local restaurant.
+3. Clothing brand.
+4. Real estate business.
+5. Student creator account.
+
+Verify content changes appropriately for each business.
+
+Provide:
+
+* Files modified
+* New database fields
+* New personalization features
+* Remaining improvements before launch

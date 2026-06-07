@@ -7,6 +7,8 @@ import {
   Clock, AlertCircle, XCircle, Shield, Lock, Unlock, RefreshCw,
   LogOut, User, Calendar, TrendingUp, Sparkles,
 } from "lucide-react";
+import { useProfile } from "../hooks/useProfile";
+import { ProfileSetupBanner } from "../components/ProfileSetupBanner";
 import {
   setSubscription, clearSubscription, getSubscription, getDaysRemaining,
   setAccessToken, clearAccessToken,
@@ -77,6 +79,7 @@ export default function Dashboard() {
   const [status, setStatus]         = useState<StatusResponse | null>(null);
   const [autoChecked, setAutoChecked] = useState(false);
   const [localSub, setLocalSub]     = useState<Subscription | null>(() => getSubscription());
+  const { profile, saving, save } = useProfile(user?.id);
 
   const check = async (emailArg?: string) => {
     const e = (emailArg ?? user?.primaryEmailAddress?.emailAddress ?? "").trim().toLowerCase();
@@ -176,6 +179,13 @@ export default function Dashboard() {
             </div>
           </div>
         </motion.div>
+
+        {/* Business Profile */}
+        {user && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 }} className="mb-4">
+            <ProfileSetupBanner clerkUserId={user.id} profile={profile} saving={saving} onSave={save} />
+          </motion.div>
+        )}
 
         {/* Subscription card */}
         <AnimatePresence>

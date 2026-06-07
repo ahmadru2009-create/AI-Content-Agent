@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
+import { useUser } from "@clerk/react";
 import {
   MessageSquare, Youtube, FileText, CalendarDays, Mic2, Hash, Repeat,
   ArrowLeft, Zap, Copy, Check, Loader2, Sparkles, ChevronDown, ChevronUp,
   RefreshCw, Download, Crown, Lock, Shield, Clock, Rocket, Building2,
+  Camera, X, ChevronRight,
 } from "lucide-react";
 import { AuthNav } from "../components/AuthNav";
 import {
@@ -14,6 +16,8 @@ import {
   PLAN_LABELS, PLAN_COLORS, PLAN_LIMITS, PLAN_PRICES, PLAN_PDF,
   type Subscription, type PlanId,
 } from "../lib/subscription";
+import { useProfile, type BusinessProfile } from "../hooks/useProfile";
+import { ProfileSetupBanner } from "../components/ProfileSetupBanner";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type StreamItem = Record<string, string | string[] | number>;
@@ -26,7 +30,8 @@ const TOOLS = [
   { id: "calendar",    label: "Content Calendar",   icon: CalendarDays,  color: "text-blue-400",   ring: "ring-blue-500/40",   bg: "bg-blue-500/10"   },
   { id: "brand-voice", label: "Brand Voice",        icon: Mic2,          color: "text-violet-400", ring: "ring-violet-500/40", bg: "bg-violet-500/10" },
   { id: "hashtags",    label: "Hashtag Generator",  icon: Hash,          color: "text-amber-400",  ring: "ring-amber-500/40",  bg: "bg-amber-500/10"  },
-  { id: "repurpose",   label: "Repurposing Engine", icon: Repeat,        color: "text-cyan-400",   ring: "ring-cyan-500/40",   bg: "bg-cyan-500/10"   },
+  { id: "repurpose",     label: "Repurposing Engine", icon: Repeat,  color: "text-cyan-400",  ring: "ring-cyan-500/40",  bg: "bg-cyan-500/10"   },
+  { id: "image-caption", label: "Image Captions",     icon: Camera,  color: "text-rose-400",  ring: "ring-rose-500/40",  bg: "bg-rose-500/10"   },
 ] as const;
 
 type ToolId = typeof TOOLS[number]["id"];
@@ -164,13 +169,14 @@ const PLAN_ICONS: Record<PlanId, React.ElementType> = {
 
 // Minimum plan required to access each tool
 const TOOL_REQUIRED_PLAN: Record<string, PlanId> = {
-  captions:     "free",
-  hashtags:     "starter",
-  calendar:     "starter",
-  youtube:      "pro",
-  "brand-voice":"pro",
-  repurpose:    "pro",
-  "seo-blog":   "agency",
+  captions:        "free",
+  hashtags:        "starter",
+  calendar:        "starter",
+  "image-caption": "starter",
+  youtube:         "pro",
+  "brand-voice":   "pro",
+  repurpose:       "pro",
+  "seo-blog":      "agency",
 };
 
 // ─── Subscription badge (header) ──────────────────────────────────────────────
@@ -346,21 +352,90 @@ function CaptionsForm({ onRun, loading }: { onRun: (i: Record<string, string>) =
   );
 }
 // Fix: wire GenerateBtn onClick directly
-function CaptionsFormFixed({ onRun, loading }: { onRun: (i: Record<string, string>) => void; loading: boolean }) {
-  const [niche, setNiche] = useState("");
-  const [platform, setPlatform] = useState("Instagram");
+function CaptionsFormFixed({ onRun, loading, profile }: { onRun: (i: Record<string, string>) => void; loading: boolean; profile?: BusinessProfile | null }) {
+  const [niche, setNiche] = useState(profile?.industry ?? "");
+  const [platform, setPlatform] = useState(profile?.preferredPlatform ?? "Instagram");
   const [tone, setTone] = useState("engaging and authentic");
   const [count, setCount] = useState("10");
-  const submit = () => { if (niche.trim()) onRun({ niche, platform, tone, count }); };
+  const [contentStyle, setContentStyle] = useState("");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [productName, setProductName] = useState("");
+  const [productColor, setProductColor] = useState("");
+  const [features, setFeatures] = useState("");
+  const [benefits, setBenefits] = useState("");
+  const [price, setPrice] = useState("");
+  const [campaignGoal, setCampaignGoal] = useState("");
+  const [specialOffers, setSpecialOffers] = useState("");
+
+  const submit = () => {
+    if (!niche.trim() && !productName.trim()) return;
+    const inputs: Record<string, string> = { niche, platform, tone, count };
+    if (contentStyle)  inputs.contentStyle  = contentStyle;
+    if (productName)   inputs.productName   = productName;
+    if (productColor)  inputs.productColor  = productColor;
+    if (features)      inputs.features      = features;
+    if (benefits)      inputs.benefits      = benefits;
+    if (price)         inputs.price         = price;
+    if (campaignGoal)  inputs.campaignGoal  = campaignGoal;
+    if (specialOffers) inputs.specialOffers = specialOffers;
+    onRun(inputs);
+  };
+
   return (
     <div className="space-y-4">
-      <Field label="Business Niche *"><input value={niche} onChange={e => setNiche(e.target.value)} onKeyDown={e => e.key === "Enter" && submit()} placeholder="e.g. Fitness Coaching, SaaS, Real Estate" className={inputCls} /></Field>
+      <Field label="Business Niche *">
+        <input value={niche} onChange={e => setNiche(e.target.value)} onKeyDown={e => e.key === "Enter" && submit()}
+          placeholder={profile?.industry ? `${profile.industry} (from profile)` : "e.g. Fashion, SaaS, Fitness Coaching"}
+          className={inputCls} />
+      </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Platform"><select value={platform} onChange={e => setPlatform(e.target.value)} className={selectCls}>{["Instagram","TikTok","LinkedIn","Twitter / X","Facebook","YouTube"].map(p => <option key={p}>{p}</option>)}</select></Field>
         <Field label="Count"><select value={count} onChange={e => setCount(e.target.value)} className={selectCls}>{["5","10","15","20"].map(c => <option key={c}>{c}</option>)}</select></Field>
       </div>
-      <Field label="Tone"><select value={tone} onChange={e => setTone(e.target.value)} className={selectCls}>{["engaging and authentic","bold and punchy","professional","fun and casual","inspirational","educational"].map(t => <option key={t}>{t}</option>)}</select></Field>
-      <button onClick={submit} disabled={loading || !niche.trim()} className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Tone"><select value={tone} onChange={e => setTone(e.target.value)} className={selectCls}>{["engaging and authentic","bold and punchy","professional","fun and casual","inspirational","educational","humorous","luxury & elegant"].map(t => <option key={t}>{t}</option>)}</select></Field>
+        <Field label="Content Style">
+          <select value={contentStyle} onChange={e => setContentStyle(e.target.value)} className={selectCls}>
+            <option value="">Auto (match tone)</option>
+            {["Professional","Luxury","Casual","Humorous","Viral","Educational","Storytelling","Sales Focused"].map(s => <option key={s}>{s}</option>)}
+          </select>
+        </Field>
+      </div>
+
+      <button type="button" onClick={() => setShowAdvanced(v => !v)}
+        className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-zinc-200 transition-colors py-0.5">
+        <ChevronRight className={`w-3.5 h-3.5 transition-transform ${showAdvanced ? "rotate-90 text-violet-400" : ""}`} />
+        {showAdvanced ? "Hide" : "Add"} Product Details —{" "}
+        <span className="text-violet-400">better AI personalization</span>
+      </button>
+
+      <AnimatePresence>
+        {showAdvanced && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+            <div className="space-y-3 border-t border-white/5 pt-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Product Name"><input value={productName} onChange={e => setProductName(e.target.value)} placeholder="e.g. Silk Saree" className={inputCls} /></Field>
+                <Field label="Color / Finish"><input value={productColor} onChange={e => setProductColor(e.target.value)} placeholder="e.g. Emerald Green" className={inputCls} /></Field>
+              </div>
+              <Field label="Key Features"><input value={features} onChange={e => setFeatures(e.target.value)} placeholder="e.g. Handwoven, Pure Zari, Dry-clean safe" className={inputCls} /></Field>
+              <Field label="Customer Benefits"><input value={benefits} onChange={e => setBenefits(e.target.value)} placeholder="e.g. Looks stunning in photos, easy to drape" className={inputCls} /></Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Price"><input value={price} onChange={e => setPrice(e.target.value)} placeholder="e.g. ₹2,499" className={inputCls} /></Field>
+                <Field label="Special Offer"><input value={specialOffers} onChange={e => setSpecialOffers(e.target.value)} placeholder="e.g. 20% off today" className={inputCls} /></Field>
+              </div>
+              <Field label="Campaign Goal">
+                <select value={campaignGoal} onChange={e => setCampaignGoal(e.target.value)} className={selectCls}>
+                  <option value="">General awareness</option>
+                  {["Drive sales now","Product launch","Festival promotion","Build brand trust","Get user comments","Showcase testimonials"].map(g => <option key={g}>{g}</option>)}
+                </select>
+              </Field>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <button onClick={submit} disabled={loading || (!niche.trim() && !productName.trim())}
+        className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
         {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Generating…</> : <><Sparkles className="w-4 h-4" />Generate Captions</>}
       </button>
     </div>
@@ -718,28 +793,129 @@ function RepurposeOutput({ items }: { items: StreamItem[] }) {
   );
 }
 
+// ─── Image Caption Tool ───────────────────────────────────────────────────────
+const IMG_CAP_TYPE_COLS: Record<string, string> = {
+  "Main Caption":   "text-pink-400 bg-pink-500/10 border-pink-500/20",
+  "Curiosity Hook": "text-amber-400 bg-amber-500/10 border-amber-500/20",
+  "Story-Driven":   "text-blue-400 bg-blue-500/10 border-blue-500/20",
+  "Sales CTA":      "text-green-400 bg-green-500/10 border-green-500/20",
+};
+
+function ImageCaptionForm({ onRun, loading }: { onRun: (i: Record<string, string>) => void; loading: boolean }) {
+  const [imageData, setImageData] = useState<string>("");
+  const [preview, setPreview] = useState<string>("");
+  const [platform, setPlatform] = useState("Instagram");
+  const [tone, setTone] = useState("engaging and authentic");
+  const [productHint, setProductHint] = useState("");
+
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { alert("Image must be under 8 MB"); return; }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const data = ev.target?.result as string;
+      setImageData(data);
+      setPreview(data);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const submit = () => { if (imageData) onRun({ imageData, platform, tone, productHint }); };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="block text-xs text-zinc-500 uppercase tracking-widest font-semibold mb-1.5">
+          Upload Product / Post Image *
+        </label>
+        {preview ? (
+          <div className="relative rounded-xl overflow-hidden border border-white/10">
+            <img src={preview} alt="Preview" className="w-full h-44 object-cover" />
+            <button onClick={() => { setImageData(""); setPreview(""); }}
+              className="absolute top-2 right-2 w-7 h-7 bg-black/80 rounded-lg flex items-center justify-center hover:bg-black transition-colors">
+              <X className="w-3.5 h-3.5" />
+            </button>
+            <span className="absolute bottom-2 left-2 bg-black/70 text-xs text-green-400 font-semibold px-2.5 py-1 rounded-full">
+              Image ready ✓
+            </span>
+          </div>
+        ) : (
+          <label className="block w-full border-2 border-dashed border-white/10 rounded-xl p-7 text-center cursor-pointer hover:border-white/20 hover:bg-white/[0.02] transition-all">
+            <Camera className="w-8 h-8 text-zinc-600 mx-auto mb-2" />
+            <p className="text-sm text-zinc-400 font-semibold mb-1">Click to upload your image</p>
+            <p className="text-xs text-zinc-600">JPG, PNG, WebP · max 8 MB</p>
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleFile} className="hidden" />
+          </label>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Platform"><select value={platform} onChange={e => setPlatform(e.target.value)} className={selectCls}>{["Instagram","TikTok","LinkedIn","Twitter / X","Facebook","YouTube"].map(p => <option key={p}>{p}</option>)}</select></Field>
+        <Field label="Tone"><select value={tone} onChange={e => setTone(e.target.value)} className={selectCls}>{["engaging and authentic","professional","fun and casual","inspirational","humorous","luxury & elegant","bold and punchy"].map(t => <option key={t}>{t}</option>)}</select></Field>
+      </div>
+      <Field label="Product Hint (optional)">
+        <input value={productHint} onChange={e => setProductHint(e.target.value)} placeholder="e.g. Red silk kurta for weddings, ₹2,499" className={inputCls} />
+      </Field>
+      <button onClick={submit} disabled={loading || !imageData}
+        className="w-full bg-white text-black py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 hover:bg-zinc-100 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+        {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Analyzing image…</> : <><Camera className="w-4 h-4" />Generate Captions from Image</>}
+      </button>
+    </div>
+  );
+}
+
+function ImageCaptionOutput({ items }: { items: StreamItem[] }) {
+  return (
+    <div className="space-y-4">
+      {items.map((item, i) => {
+        const type = item.type as string;
+        const cls = IMG_CAP_TYPE_COLS[type] ?? "text-zinc-400 bg-white/5 border-white/10";
+        const hashtags = Array.isArray(item.hashtags) ? item.hashtags as string[] : [];
+        return (
+          <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
+            className="bg-zinc-900/60 border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-colors">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${cls}`}>{type}</span>
+              <CopyBtn text={`${item.caption as string}\n\n${hashtags.join(" ")}\n\n${(item.cta as string) ?? ""}`} />
+            </div>
+            <p className="text-sm text-zinc-200 leading-relaxed mb-3">{item.caption as string}</p>
+            {item.cta && <p className="text-xs font-bold text-violet-400 mb-3">{item.cta as string}</p>}
+            <div className="flex flex-wrap gap-1.5">
+              {hashtags.map((tag, j) => (
+                <span key={j} className="text-xs text-zinc-500 bg-white/5 px-2 py-0.5 rounded-full">{tag}</span>
+              ))}
+            </div>
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ─── Tool Form/Output map ─────────────────────────────────────────────────────
-function ToolForm({ toolId, onRun, loading }: { toolId: ToolId; onRun: (i: Record<string, string>) => void; loading: boolean }) {
+function ToolForm({ toolId, onRun, loading, profile }: { toolId: ToolId; onRun: (i: Record<string, string>) => void; loading: boolean; profile?: BusinessProfile | null }) {
   switch (toolId) {
-    case "captions":    return <CaptionsFormFixed onRun={onRun} loading={loading} />;
-    case "youtube":     return <YoutubeForm onRun={onRun} loading={loading} />;
-    case "seo-blog":    return <SeoBlogForm onRun={onRun} loading={loading} />;
-    case "calendar":    return <CalendarForm onRun={onRun} loading={loading} />;
-    case "brand-voice": return <BrandVoiceForm onRun={onRun} loading={loading} />;
-    case "hashtags":    return <HashtagsForm onRun={onRun} loading={loading} />;
-    case "repurpose":   return <RepurposeForm onRun={onRun} loading={loading} />;
+    case "captions":      return <CaptionsFormFixed onRun={onRun} loading={loading} profile={profile} />;
+    case "youtube":       return <YoutubeForm onRun={onRun} loading={loading} />;
+    case "seo-blog":      return <SeoBlogForm onRun={onRun} loading={loading} />;
+    case "calendar":      return <CalendarForm onRun={onRun} loading={loading} />;
+    case "brand-voice":   return <BrandVoiceForm onRun={onRun} loading={loading} />;
+    case "hashtags":      return <HashtagsForm onRun={onRun} loading={loading} />;
+    case "repurpose":     return <RepurposeForm onRun={onRun} loading={loading} />;
+    case "image-caption": return <ImageCaptionForm onRun={onRun} loading={loading} />;
   }
 }
 
 function ToolOutput({ toolId, items, onSaveBrandVoice }: { toolId: ToolId; items: StreamItem[]; onSaveBrandVoice: () => void }) {
   switch (toolId) {
-    case "captions":    return <CaptionsOutput items={items} />;
-    case "youtube":     return <YoutubeOutput items={items} />;
-    case "seo-blog":    return <SeoBlogOutput items={items} />;
-    case "calendar":    return <CalendarOutput items={items} />;
-    case "brand-voice": return <BrandVoiceOutput items={items} onSave={onSaveBrandVoice} />;
-    case "hashtags":    return <HashtagsOutput items={items} />;
-    case "repurpose":   return <RepurposeOutput items={items} />;
+    case "captions":      return <CaptionsOutput items={items} />;
+    case "youtube":       return <YoutubeOutput items={items} />;
+    case "seo-blog":      return <SeoBlogOutput items={items} />;
+    case "calendar":      return <CalendarOutput items={items} />;
+    case "brand-voice":   return <BrandVoiceOutput items={items} onSave={onSaveBrandVoice} />;
+    case "hashtags":      return <HashtagsOutput items={items} />;
+    case "repurpose":     return <RepurposeOutput items={items} />;
+    case "image-caption": return <ImageCaptionOutput items={items} />;
   }
 }
 
@@ -782,6 +958,8 @@ export default function Tools() {
 
   const [activeTab, setActiveTab] = useState<ToolId>(validTab);
   const { items, loading, done, error, run, reset } = useStream();
+  const { user } = useUser();
+  const { profile, saving, save } = useProfile(user?.id);
 
   // ── Subscription & plan state ───────────────────────────────────────────────
   const [sub, setSub] = useState<Subscription | null>(() => getSubscription());
@@ -818,7 +996,17 @@ export default function Tools() {
       setShowUpgradePopup(true);
       return;
     }
-    run(activeTab, inputs);
+    // Enrich with business profile for personalised AI output
+    const enriched: Record<string, string> = { ...inputs };
+    if (profile) {
+      if (profile.businessName && !enriched.businessName)       enriched.businessName     = profile.businessName;
+      if (profile.industry && !enriched.industry)               enriched.industry         = profile.industry;
+      if (profile.targetAudience && !enriched.targetAudience)   enriched.targetAudience   = profile.targetAudience;
+      if (profile.brandVoice && !enriched.brandVoice)           enriched.brandVoice       = profile.brandVoice;
+      if (profile.productType && !enriched.productType)         enriched.productType      = profile.productType;
+      if (!enriched.niche && profile.industry)                  enriched.niche            = profile.industry;
+    }
+    run(activeTab, enriched);
     const updated = incrementUsage(effectivePlan);
     setUsageCount(updated.count);
   };
@@ -995,13 +1183,23 @@ export default function Tools() {
                     </div>
                   </div>
 
+                  {/* Business profile banner */}
+                  {user && (
+                    <ProfileSetupBanner
+                      clerkUserId={user.id}
+                      profile={profile}
+                      saving={saving}
+                      onSave={save}
+                    />
+                  )}
+
                   {/* Two-column layout on desktop when results exist */}
                   <div className={`${items.length > 0 ? "md:grid md:grid-cols-[340px_1fr] md:gap-6" : ""}`}>
                     {/* Form */}
                     <div className="bg-zinc-950 border border-white/10 rounded-3xl p-6 mb-6 md:mb-0 md:self-start md:sticky md:top-4">
                       <AnimatePresence mode="wait">
                         <motion.div key={activeTab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
-                          <ToolForm toolId={activeTab} onRun={handleRun} loading={loading} />
+                          <ToolForm toolId={activeTab} onRun={handleRun} loading={loading} profile={profile} />
                         </motion.div>
                       </AnimatePresence>
                       {remaining === 0 && !isUnlimited && (
