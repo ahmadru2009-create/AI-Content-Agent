@@ -112,7 +112,7 @@ function InputField({
   );
 }
 
-function SuccessScreen({ data, submissionId, hasScreenshot }: { data: FormData; submissionId: string; hasScreenshot: boolean }) {
+function SuccessScreen({ data, submissionId, hasScreenshot, onDashboard }: { data: FormData; submissionId: string; hasScreenshot: boolean; onDashboard: () => void }) {
   const [copiedId, setCopiedId] = useState(false);
   const plan = PLANS.find((p) => p.id === data.plan);
   const waMsg = buildWhatsAppMessage(data, submissionId);
@@ -194,7 +194,7 @@ function SuccessScreen({ data, submissionId, hasScreenshot }: { data: FormData; 
           </svg>
           Notify on WhatsApp
         </a>
-        <button onClick={() => window.location.href = "/dashboard"}
+        <button onClick={onDashboard}
           className="w-full border border-white/10 text-zinc-400 hover:text-white hover:border-white/20 py-3.5 rounded-2xl font-bold text-sm transition-colors">
           Check Status on Dashboard →
         </button>
@@ -310,7 +310,7 @@ export default function Confirm() {
 
         <AnimatePresence mode="wait">
           {submissionId ? (
-            <SuccessScreen key="success" data={form} submissionId={submissionId} hasScreenshot={!!screenshotData} />
+            <SuccessScreen key="success" data={form} submissionId={submissionId} hasScreenshot={!!screenshotData} onDashboard={() => setLocation("/dashboard")} />
           ) : (
             <motion.div key="form" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.3 }}>
               <div className="mb-8">

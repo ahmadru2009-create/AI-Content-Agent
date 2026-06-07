@@ -53,9 +53,9 @@ export const PLAN_LIMITS: Record<PlanId, number> = {
 // Tool access per plan
 export const PLAN_TOOLS: Record<PlanId, string[]> = {
   free:    ["captions"],
-  starter: ["captions", "hashtags", "calendar"],
-  pro:     ["captions", "hashtags", "calendar", "youtube", "brand-voice", "repurpose"],
-  agency:  ["captions", "hashtags", "calendar", "youtube", "brand-voice", "repurpose", "seo-blog"],
+  starter: ["captions", "hashtags", "calendar", "image-caption"],
+  pro:     ["captions", "hashtags", "calendar", "image-caption", "youtube", "brand-voice", "repurpose"],
+  agency:  ["captions", "hashtags", "calendar", "image-caption", "youtube", "brand-voice", "repurpose", "seo-blog"],
 };
 
 // PDF export capability

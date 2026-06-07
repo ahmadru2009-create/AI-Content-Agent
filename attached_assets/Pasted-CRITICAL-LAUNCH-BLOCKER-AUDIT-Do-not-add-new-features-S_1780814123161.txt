@@ -1,0 +1,99 @@
+CRITICAL LAUNCH BLOCKER AUDIT
+
+Do not add new features.
+
+Stop and fully audit authentication, dashboard routing, user sessions, and plan activation.
+
+Current Issues:
+
+1. Users can sign up and log in, but are not reaching the dashboard.
+2. Users are seeing "Buy Pro" instead of their account/dashboard.
+3. I do not know whether purchased plans activate correctly.
+4. I do not know whether credits are assigned correctly.
+
+━━━━━━━━━━━━━━━━━━━━━━
+AUTHENTICATION AUDIT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Verify:
+
+* Signup works.
+* Login works.
+* Logout works.
+* Session persistence works.
+* User data loads correctly.
+* Dashboard route is accessible.
+
+Fix any issue preventing users from reaching the dashboard.
+
+After login:
+
+Users should be redirected to:
+
+/dashboard
+
+NOT the pricing page.
+
+━━━━━━━━━━━━━━━━━━━━━━
+DASHBOARD AUDIT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Verify:
+
+* Dashboard loads.
+* User name displays.
+* Current plan displays.
+* Remaining credits display.
+* Usage history displays.
+* Account information loads from database.
+
+Fix any routing or state issues.
+
+━━━━━━━━━━━━━━━━━━━━━━
+PLAN ACTIVATION AUDIT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Simulate a complete purchase.
+
+Test:
+
+1. User selects plan.
+2. Payment is recorded.
+3. Plan activates.
+4. Credits are assigned.
+5. Dashboard updates.
+6. Usage limits update.
+
+Show me exactly:
+
+* Which database field stores the plan.
+* Which field stores credits.
+* Which code activates plans.
+* Which code updates user accounts.
+
+━━━━━━━━━━━━━━━━━━━━━━
+FAILURE ANALYSIS
+━━━━━━━━━━━━━━━━━━━━━━
+
+Identify:
+
+* Why users are seeing Buy Pro.
+* Why dashboard access is failing.
+* Whether plan activation is actually working.
+
+━━━━━━━━━━━━━━━━━━━━━━
+FINAL REPORT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Provide:
+
+1. Root cause.
+2. Files modified.
+3. Test results.
+4. Whether plan activation is working.
+5. Whether dashboard routing is working.
+6. Any remaining launch blockers.
+
+Do not finish until a user can:
+
+Sign Up → Login → Dashboard → Purchase Plan → Plan Activates → Credits Assigned → Use AI Tools.

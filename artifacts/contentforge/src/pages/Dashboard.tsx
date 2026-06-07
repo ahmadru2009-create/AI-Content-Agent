@@ -19,13 +19,14 @@ import {
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const TOOL_NAMES: Record<string, string> = {
-  captions:     "Caption Generator",
-  hashtags:     "Hashtag Generator",
-  youtube:      "YouTube Scripts",
-  calendar:     "Content Calendar",
-  repurpose:    "Repurposing Engine",
-  "seo-blog":   "SEO Blog Writer",
-  "brand-voice":"Brand Voice System",
+  captions:        "Caption Generator",
+  hashtags:        "Hashtag Generator",
+  "image-caption": "Image Captions",
+  youtube:         "YouTube Scripts",
+  calendar:        "Content Calendar",
+  repurpose:       "Repurposing Engine",
+  "seo-blog":      "SEO Blog Writer",
+  "brand-voice":   "Brand Voice System",
 };
 
 const PLAN_ICONS: Record<PlanId, React.ElementType> = {

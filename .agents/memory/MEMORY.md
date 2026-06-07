@@ -1,3 +1,1 @@
-- [ContentForge Auth Architecture](contentforge-auth.md) — Clerk = identity layer; payment submissions table = subscriptions; bridge is email match on Dashboard load.
-- [Manual UPI Payment Flow](contentforge-upi.md) — PhonePe/GPay/Paytm QR; txnId OR screenshot required; admin approves at /admin → accessToken issued; X-Access-Token header enforces limits server-side.
-- [Product Intelligence Architecture](product-intelligence.md) — profile personalization, content safety, image-caption via GPT-4o vision; key schema/routing decisions.
+- [Clerk redirect props](clerk-redirect-props.md) — use forceRedirectUrl on SignIn/SignUp; afterSignInUrl/afterSignUpUrl don't exist on components or ClerkProvider.
