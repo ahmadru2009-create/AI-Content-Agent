@@ -251,118 +251,147 @@ function TrustBadges() {
   );
 }
 
-// ─── Founder Section ───────────────────────────────────────────────────────────
+// ─── Team Section ──────────────────────────────────────────────────────────────
+const TEAM = [
+  {
+    name: "Mohammad Ahmad",
+    role: "Founder & Creator",
+    roleTag: "Founder · Content AI",
+    photo: "/founder.jpg",
+    photoAlt: "Mohammad Ahmad — Founder, ContentForge AI",
+    glowFrom: "from-violet-500/40",
+    glowTo: "to-blue-500/20",
+    ambientFrom: "from-violet-500/15",
+    ambientTo: "to-blue-500/10",
+    bio: "Passionate about empowering Indian creators with AI-driven content tools. Built ContentForge AI from the ground up to solve real content bottlenecks faced by agencies and solo creators.",
+    quote: "Building AI-powered tools that help creators, agencies, and businesses generate high-quality content faster and more efficiently.",
+    waLink: `https://wa.me/919760231977?text=${encodeURIComponent("Hi Mohammad! I'd love to learn more about ContentForge AI.")}`,
+    waLabel: "Chat with Mohammad",
+    stats: [
+      { label: "AI Tools Built",  value: "7 tools"           },
+      { label: "Response Time",   value: "WhatsApp, < 3 min" },
+      { label: "Activation",      value: "Same day"           },
+    ],
+  },
+  {
+    name: "ER. Mohd Dawood",
+    role: "Technical Co-Founder & Lead Developer",
+    roleTag: "Tech Lead · Full Stack AI",
+    photo: "/mamu.png",
+    photoAlt: "ER. Mohd Dawood — Technical Co-Founder, ContentForge AI",
+    glowFrom: "from-blue-500/40",
+    glowTo: "to-cyan-500/20",
+    ambientFrom: "from-blue-500/15",
+    ambientTo: "to-cyan-500/10",
+    bio: "Engineering-grade thinker who architects the AI infrastructure behind every ContentForge tool. Brings together full-stack expertise and AI engineering to deliver reliable, scalable systems.",
+    quote: "Great software isn't just code — it's a system that silently works harder so the user never has to.",
+    waLink: `https://wa.me/919760231977?text=${encodeURIComponent("Hi! I'd like to connect with the ContentForge AI team.")}`,
+    waLabel: "Chat with Dawood",
+    stats: [
+      { label: "Stack",       value: "Full Stack + AI"  },
+      { label: "Specialty",   value: "Systems & Scale"  },
+      { label: "Background",  value: "Engineering (ER.)" },
+    ],
+  },
+];
+
+function TeamMemberCard({ member, index }: { member: typeof TEAM[0]; index: number }) {
+  return (
+    <motion.div variants={fadeIn} className="flex flex-col gap-6">
+      {/* Profile card */}
+      <div className="relative">
+        <div className={`absolute inset-0 rounded-[2.5rem] bg-gradient-to-br ${member.ambientFrom} ${member.ambientTo} blur-2xl scale-110 pointer-events-none`} />
+        <div className="relative bg-zinc-950 border border-white/10 rounded-[2.5rem] p-8 shadow-2xl">
+          {/* Avatar */}
+          <div className="flex justify-center mb-6">
+            <div className="relative">
+              <div className={`absolute -inset-1 rounded-full bg-gradient-to-br ${member.glowFrom} via-white/10 ${member.glowTo} blur-sm`} />
+              <div className="relative w-28 h-28 rounded-full overflow-hidden border-2 border-white/15 shadow-[0_8px_40px_rgba(0,0,0,0.6)]">
+                <img
+                  src={member.photo}
+                  alt={member.photoAlt}
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+              <div className="absolute bottom-1 right-1 w-5 h-5 bg-green-400 rounded-full border-2 border-zinc-950 shadow-sm" />
+            </div>
+          </div>
+
+          {/* Name & role */}
+          <div className="text-center mb-6">
+            <h4 className="text-xl font-extrabold text-white mb-1">{member.name}</h4>
+            <p className="text-zinc-500 text-sm font-medium">{member.roleTag}</p>
+          </div>
+
+          <div className="h-px bg-white/5 mb-5" />
+
+          {/* Stats */}
+          <div className="space-y-3">
+            {member.stats.map(({ label, value }) => (
+              <div key={label} className="flex items-center justify-between text-sm">
+                <span className="text-zinc-600 font-medium">{label}</span>
+                <span className="text-zinc-300 font-semibold">{value}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Availability badge */}
+          <div className="mt-5 bg-green-500/10 border border-green-500/20 rounded-2xl px-4 py-3 flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-green-400 flex-shrink-0 animate-pulse" />
+            <span className="text-green-400 text-xs font-bold">Currently active</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Text content below card */}
+      <div>
+        <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-1">{index === 0 ? "Founder" : "Co-Founder"}</p>
+        <h3 className="text-2xl font-extrabold tracking-tight leading-tight mb-1">{member.name}</h3>
+        <p className="text-zinc-400 text-sm font-bold uppercase tracking-wider mb-4">{member.role}</p>
+
+        <p className="text-zinc-400 text-sm leading-relaxed mb-5">{member.bio}</p>
+
+        {/* Quote */}
+        <div className="relative pl-5 border-l-2 border-white/20 mb-6">
+          <Quote className="absolute -left-3 -top-1 w-5 h-5 text-white/15" />
+          <p className="text-zinc-300 text-sm leading-relaxed font-medium italic">"{member.quote}"</p>
+        </div>
+
+        <motion.a
+          href={member.waLink}
+          target="_blank" rel="noopener noreferrer"
+          whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+          className="inline-flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20bd5a] text-white px-5 py-3 rounded-2xl font-bold transition-colors text-sm"
+        >
+          <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white flex-shrink-0">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+          </svg>
+          {member.waLabel}
+        </motion.a>
+      </div>
+    </motion.div>
+  );
+}
+
 function FounderSection() {
   return (
     <section className="py-24">
       <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-80px" }} variants={staggered}>
         {/* Section label */}
-        <motion.div variants={fadeIn} className="flex items-center gap-3 mb-12">
+        <motion.div variants={fadeIn} className="flex items-center gap-3 mb-4">
           <div className="h-px flex-1 bg-white/10 max-w-[60px]" />
           <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">Behind the product</span>
         </motion.div>
+        <motion.div variants={fadeIn} className="mb-12">
+          <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight">Meet the Team</h3>
+          <p className="text-zinc-500 mt-3 text-lg font-medium">The people building ContentForge AI for Indian creators.</p>
+        </motion.div>
 
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* Left — text */}
-          <motion.div variants={fadeIn}>
-            <p className="text-zinc-500 text-sm font-semibold uppercase tracking-widest mb-4">Meet the Founder</p>
-            <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight leading-tight mb-4">
-              Mohammad Ahmad
-            </h3>
-            <p className="text-zinc-400 text-sm font-bold uppercase tracking-wider mb-6">
-              Founder & Creator, ContentForge AI
-            </p>
-
-            {/* Quote */}
-            <div className="relative pl-6 border-l-2 border-white/20 mb-8">
-              <Quote className="absolute -left-3 -top-1 w-5 h-5 text-white/15" />
-              <p className="text-zinc-300 text-lg leading-relaxed font-medium italic">
-                "Building AI-powered tools that help creators, agencies, and businesses generate high-quality content faster and more efficiently."
-              </p>
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-3 gap-3 mb-8">
-              {[
-                { value: "7+",      label: "AI Tools"          },
-                { value: "30 days", label: "Content In Minutes" },
-                { value: "3 Plans", label: "Any Budget"         },
-              ].map(({ value, label }) => (
-                <div key={label} className="bg-zinc-950 border border-white/5 rounded-2xl p-4 text-center">
-                  <div className="text-xl font-extrabold text-white mb-0.5">{value}</div>
-                  <div className="text-xs text-zinc-500 font-medium leading-snug">{label}</div>
-                </div>
-              ))}
-            </div>
-
-            <motion.a
-              href={`https://wa.me/919760231977?text=${encodeURIComponent("Hi Mohammad! I'd love to learn more about ContentForge AI.")}`}
-              target="_blank" rel="noopener noreferrer"
-              whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-              className="inline-flex items-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white px-6 py-3.5 rounded-2xl font-bold transition-colors text-sm"
-            >
-              <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white flex-shrink-0">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-              </svg>
-              Chat with Mohammad on WhatsApp
-            </motion.a>
-          </motion.div>
-
-          {/* Right — founder card */}
-          <motion.div variants={fadeIn} className="flex justify-center lg:justify-end">
-            <div className="relative">
-              {/* Ambient glow */}
-              <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-br from-violet-500/15 to-blue-500/10 blur-2xl scale-110 pointer-events-none" />
-
-              <div className="relative bg-zinc-950 border border-white/10 rounded-[2.5rem] p-8 w-full max-w-xs shadow-2xl">
-                {/* Avatar */}
-                <div className="flex justify-center mb-6">
-                  <div className="relative">
-                    {/* Outer ring */}
-                    <div className="absolute -inset-1 rounded-full bg-gradient-to-br from-violet-500/40 via-white/10 to-blue-500/20 blur-sm" />
-                    <div className="relative w-28 h-28 rounded-full overflow-hidden border-2 border-white/15 shadow-[0_8px_40px_rgba(0,0,0,0.6)]">
-                      <img
-                        src="/founder.jpg"
-                        alt="Mohammad Ahmad — Founder, ContentForge AI"
-                        className="w-full h-full object-cover object-top"
-                      />
-                    </div>
-                    {/* Active indicator */}
-                    <div className="absolute bottom-1 right-1 w-5 h-5 bg-green-400 rounded-full border-2 border-zinc-950 shadow-sm" />
-                  </div>
-                </div>
-
-                {/* Name & role */}
-                <div className="text-center mb-6">
-                  <h4 className="text-xl font-extrabold text-white mb-1">Mohammad Ahmad</h4>
-                  <p className="text-zinc-500 text-sm font-medium">Founder · Content AI</p>
-                </div>
-
-                {/* Divider */}
-                <div className="h-px bg-white/5 mb-5" />
-
-                {/* Trust signals */}
-                <div className="space-y-3">
-                  {[
-                    { label: "AI Tools Built",  value: "7 tools"          },
-                    { label: "Response Time",   value: "WhatsApp, < 3 min" },
-                    { label: "Activation",      value: "Same day"          },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="flex items-center justify-between text-sm">
-                      <span className="text-zinc-600 font-medium">{label}</span>
-                      <span className="text-zinc-300 font-semibold">{value}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Availability badge */}
-                <div className="mt-5 bg-green-500/10 border border-green-500/20 rounded-2xl px-4 py-3 flex items-center gap-2.5">
-                  <span className="w-2 h-2 rounded-full bg-green-400 flex-shrink-0 animate-pulse" />
-                  <span className="text-green-400 text-xs font-bold">Currently accepting new clients</span>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+        {/* Two equal team cards */}
+        <div className="grid md:grid-cols-2 gap-10 lg:gap-14">
+          {TEAM.map((member, i) => (
+            <TeamMemberCard key={member.name} member={member} index={i} />
+          ))}
         </div>
       </motion.div>
     </section>
