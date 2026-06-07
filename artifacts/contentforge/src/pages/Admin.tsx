@@ -5,7 +5,7 @@ import {
   Zap, ArrowLeft, Lock, Loader2, CheckCircle2, XCircle, Clock,
   RefreshCw, ChevronDown, ChevronUp, Shield,
   Rocket, Crown, Building2, TrendingUp, Users, IndianRupee,
-  AlertTriangle, ImageIcon, ExternalLink,
+  AlertTriangle, ImageIcon, ExternalLink, Search, UserCog, PlusCircle, MinusCircle,
 } from "lucide-react";
 
 type SubmissionStatus = "pending" | "approved" | "rejected";
@@ -388,6 +388,259 @@ function ActiveTab({ subs }: { subs: Submission[] }) {
   );
 }
 
+// ─── User Management tab ────────────────────────────────────────────────────────
+function UserManagement({ password }: { password: string }) {
+  const authHeaders = { Authorization: `Bearer ${password}`, "Content-Type": "application/json" };
+
+  // Search
+  const [searchEmail, setSearchEmail]     = useState("");
+  const [searching, setSearching]         = useState(false);
+  const [searchResult, setSearchResult]   = useState<Submission[] | null>(null);
+  const [searchError, setSearchError]     = useState("");
+
+  // Manual activation
+  const [actEmail, setActEmail]           = useState("");
+  const [actPlan, setActPlan]             = useState<"starter" | "pro" | "agency">("starter");
+  const [actNote, setActNote]             = useState("");
+  const [activating, setActivating]       = useState(false);
+  const [actResult, setActResult]         = useState<{ ok: boolean; msg: string } | null>(null);
+
+  // Credit management
+  const [creditEmail, setCreditEmail]     = useState("");
+  const [crediting, setCrediting]         = useState(false);
+  const [creditResult, setCreditResult]   = useState<{ ok: boolean; msg: string } | null>(null);
+
+  const search = async () => {
+    const q = searchEmail.trim().toLowerCase();
+    if (!q) return;
+    setSearching(true); setSearchError(""); setSearchResult(null);
+    try {
+      const res = await fetch(`/api/admin/users/search?email=${encodeURIComponent(q)}`, { headers: authHeaders });
+      const data = await res.json() as { submissions?: Submission[]; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Failed to search");
+      setSearchResult(data.submissions ?? []);
+      if ((data.submissions ?? []).length > 0) {
+        setActEmail(q);
+        setCreditEmail(q);
+      }
+    } catch (err) {
+      setSearchError((err as Error).message);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const activate = async () => {
+    const email = actEmail.trim().toLowerCase();
+    if (!email) return;
+    setActivating(true); setActResult(null);
+    try {
+      const res = await fetch("/api/admin/users/activate", {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({ email, plan: actPlan, note: actNote.trim() || undefined }),
+      });
+      const data = await res.json() as { submission?: Submission; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Failed to activate");
+      const exp = data.submission?.expiresAt ? new Date(data.submission.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+      setActResult({ ok: true, msg: `${email} activated on ${actPlan} plan — expires ${exp}` });
+      setActNote("");
+    } catch (err) {
+      setActResult({ ok: false, msg: (err as Error).message });
+    } finally {
+      setActivating(false);
+    }
+  };
+
+  const adjustCredits = async (delta: number) => {
+    const email = creditEmail.trim().toLowerCase();
+    if (!email) return;
+    setCrediting(true); setCreditResult(null);
+    try {
+      const res = await fetch("/api/admin/users/credits", {
+        method: "PATCH",
+        headers: authHeaders,
+        body: JSON.stringify({ email, delta }),
+      });
+      const data = await res.json() as { usageCount?: number; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Failed to adjust");
+      const action = delta < 0 ? `Freed ${Math.abs(delta)} generation${Math.abs(delta) !== 1 ? "s" : ""}` : `Consumed ${delta} generation${delta !== 1 ? "s" : ""}`;
+      setCreditResult({ ok: true, msg: `${action} — new usage count: ${data.usageCount}` });
+    } catch (err) {
+      setCreditResult({ ok: false, msg: (err as Error).message });
+    } finally {
+      setCrediting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+
+      {/* ── Search ── */}
+      <div className="bg-zinc-950 border border-white/5 rounded-2xl p-5">
+        <div className="flex items-center gap-2 mb-4">
+          <Search className="w-4 h-4 text-zinc-500" />
+          <p className="text-xs text-zinc-500 uppercase tracking-widest font-bold">Find User by Email</p>
+        </div>
+        <div className="flex gap-2">
+          <input
+            value={searchEmail} onChange={e => setSearchEmail(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && search()}
+            placeholder="user@example.com"
+            className="flex-1 bg-zinc-900 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-colors"
+          />
+          <button onClick={search} disabled={searching || !searchEmail.trim()}
+            className="flex items-center gap-1.5 bg-white text-black px-4 py-2.5 rounded-xl font-bold text-sm disabled:opacity-50 hover:bg-zinc-100 transition-colors">
+            {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+            Search
+          </button>
+        </div>
+        {searchError && <p className="text-red-400 text-sm mt-2">{searchError}</p>}
+
+        {searchResult !== null && (
+          <div className="mt-4">
+            {searchResult.length === 0 ? (
+              <p className="text-zinc-600 text-sm italic">No records found for this email.</p>
+            ) : (
+              <div className="space-y-2">
+                {searchResult.map(sub => {
+                  const PIcon = PLAN_ICONS[sub.plan] ?? Rocket;
+                  const planCls = PLAN_COLORS[sub.plan] ?? PLAN_COLORS["starter"]!;
+                  const statusUi = STATUS_UI[sub.status];
+                  const StatusIcon = statusUi.icon;
+                  const isExpired = sub.expiresAt && new Date(sub.expiresAt) < new Date();
+                  const daysLeft = sub.expiresAt ? Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86400000) : null;
+                  const limit = PLAN_LIMITS[sub.plan] ?? 1;
+                  return (
+                    <div key={sub.id} className="bg-zinc-900 rounded-xl p-4 space-y-3">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <div className={`w-6 h-6 rounded-lg flex items-center justify-center border flex-shrink-0 ${planCls}`}>
+                          <PIcon className="w-3 h-3" />
+                        </div>
+                        <span className="text-sm font-bold text-white">{sub.name}</span>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full border capitalize ${planCls}`}>{sub.plan}</span>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 ${isExpired && sub.status === "approved" ? "text-red-400 bg-red-500/10 border-red-500/20" : statusUi.cls}`}>
+                          <StatusIcon className="w-3 h-3" />
+                          {isExpired && sub.status === "approved" ? "Expired" : statusUi.label}
+                        </span>
+                        {sub.status === "approved" && !isExpired && daysLeft !== null && (
+                          <span className="text-xs text-zinc-500 font-semibold">{daysLeft}d left</span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs">
+                        {[
+                          ["Email", sub.email],
+                          ["WhatsApp", sub.whatsapp || "—"],
+                          ["Amount", `₹${sub.amount}`],
+                          ["Submitted", new Date(sub.createdAt).toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric" })],
+                          ...(sub.approvedAt ? [["Activated", new Date(sub.approvedAt).toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric" })]] : []),
+                          ...(sub.adminNote ? [["Note", sub.adminNote]] : []),
+                        ].map(([k, v]) => (
+                          <div key={k}>
+                            <span className="text-zinc-600 uppercase tracking-wide font-semibold">{k}: </span>
+                            <span className="text-zinc-300">{v}</span>
+                          </div>
+                        ))}
+                      </div>
+                      {sub.status === "approved" && !isExpired && (
+                        <div className="bg-zinc-950 rounded-lg p-2">
+                          <UsageBar used={sub.usageCount ?? 0} plan={sub.plan} />
+                          {limit !== Infinity && (
+                            <p className="text-xs text-zinc-600 mt-1">
+                              {Math.max(0, limit - (sub.usageCount ?? 0))} generations remaining this month
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ── Emergency Manual Activation ── */}
+      <div className="bg-zinc-950 border border-white/5 rounded-2xl p-5">
+        <div className="flex items-center gap-2 mb-4">
+          <UserCog className="w-4 h-4 text-zinc-500" />
+          <p className="text-xs text-zinc-500 uppercase tracking-widest font-bold">Emergency Plan Activation</p>
+        </div>
+        <div className="space-y-3">
+          <input
+            value={actEmail} onChange={e => setActEmail(e.target.value)}
+            placeholder="user@example.com"
+            className="w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-colors"
+          />
+          <div className="grid grid-cols-3 gap-2">
+            {(["starter","pro","agency"] as const).map(p => {
+              const cls = { starter: "text-blue-400 border-blue-500/40 bg-blue-500/10", pro: "text-violet-400 border-violet-500/40 bg-violet-500/10", agency: "text-amber-400 border-amber-500/40 bg-amber-500/10" }[p];
+              const inactive = "text-zinc-500 border-white/10 hover:text-white";
+              return (
+                <button key={p} onClick={() => setActPlan(p)}
+                  className={`py-2 rounded-xl text-sm font-bold capitalize border transition-colors ${actPlan === p ? cls : inactive}`}>
+                  {p}
+                </button>
+              );
+            })}
+          </div>
+          <input
+            value={actNote} onChange={e => setActNote(e.target.value)}
+            placeholder="Internal note (optional)"
+            className="w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-colors"
+          />
+          <button onClick={activate} disabled={activating || !actEmail.trim()}
+            className="w-full flex items-center justify-center gap-2 bg-green-500 hover:bg-green-400 text-black py-3 rounded-xl font-bold text-sm transition-colors disabled:opacity-50">
+            {activating ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+            Activate {actPlan.charAt(0).toUpperCase() + actPlan.slice(1)} Plan — 30 Days
+          </button>
+          {actResult && (
+            <p className={`text-sm font-semibold ${actResult.ok ? "text-green-400" : "text-red-400"}`}>{actResult.msg}</p>
+          )}
+        </div>
+      </div>
+
+      {/* ── Credit Management ── */}
+      <div className="bg-zinc-950 border border-white/5 rounded-2xl p-5">
+        <div className="flex items-center gap-2 mb-1">
+          <TrendingUp className="w-4 h-4 text-zinc-500" />
+          <p className="text-xs text-zinc-500 uppercase tracking-widest font-bold">Credit Management</p>
+        </div>
+        <p className="text-xs text-zinc-600 mb-4">
+          Adjust generations used this month. Lower = more credits available. −N frees credits, +N consumes them.
+        </p>
+        <div className="space-y-3">
+          <input
+            value={creditEmail} onChange={e => setCreditEmail(e.target.value)}
+            placeholder="user@example.com"
+            className="w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-colors"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: "Free 5 credits", delta: -5, icon: PlusCircle, cls: "border-green-500/30 text-green-400 hover:bg-green-500/10" },
+              { label: "Free 10 credits", delta: -10, icon: PlusCircle, cls: "border-green-500/30 text-green-400 hover:bg-green-500/10" },
+              { label: "Use 5 credits", delta: 5, icon: MinusCircle, cls: "border-red-500/30 text-red-400 hover:bg-red-500/10" },
+              { label: "Use 10 credits", delta: 10, icon: MinusCircle, cls: "border-red-500/30 text-red-400 hover:bg-red-500/10" },
+            ].map(({ label, delta, icon: Icon, cls }) => (
+              <button key={label} onClick={() => adjustCredits(delta)}
+                disabled={crediting || !creditEmail.trim()}
+                className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-bold border transition-colors disabled:opacity-50 ${cls}`}>
+                {crediting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Icon className="w-3.5 h-3.5" />}
+                {label}
+              </button>
+            ))}
+          </div>
+          {creditResult && (
+            <p className={`text-sm font-semibold ${creditResult.ok ? "text-green-400" : "text-red-400"}`}>{creditResult.msg}</p>
+          )}
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
 // ─── Main page ──────────────────────────────────────────────────────────────────
 export default function Admin() {
   const [, setLocation] = useLocation();
@@ -397,7 +650,7 @@ export default function Admin() {
   const [loading, setLoading]     = useState(false);
   const [subs, setSubs]           = useState<Submission[]>([]);
   const [filter, setFilter]       = useState<"pending" | "all" | SubmissionStatus>("pending");
-  const [tab, setTab]             = useState<"submissions" | "active">("submissions");
+  const [tab, setTab]             = useState<"submissions" | "active" | "users">("submissions");
 
   const fetchSubs = useCallback(async (pass: string) => {
     setLoading(true);
@@ -475,18 +728,24 @@ export default function Admin() {
             <StatsBar subs={subs} />
 
             {/* Tab bar */}
-            <div className="flex gap-2 mb-5">
+            <div className="flex gap-2 mb-5 overflow-x-auto pb-1">
               <button onClick={() => setTab("submissions")}
-                className={`text-sm font-bold px-4 py-2 rounded-xl transition-colors ${tab === "submissions" ? "bg-white text-black" : "text-zinc-500 hover:text-white border border-white/10"}`}>
+                className={`text-sm font-bold px-4 py-2 rounded-xl transition-colors whitespace-nowrap ${tab === "submissions" ? "bg-white text-black" : "text-zinc-500 hover:text-white border border-white/10"}`}>
                 All Submissions
               </button>
               <button onClick={() => setTab("active")}
-                className={`text-sm font-bold px-4 py-2 rounded-xl transition-colors flex items-center gap-1.5 ${tab === "active" ? "bg-white text-black" : "text-zinc-500 hover:text-white border border-white/10"}`}>
+                className={`text-sm font-bold px-4 py-2 rounded-xl transition-colors flex items-center gap-1.5 whitespace-nowrap ${tab === "active" ? "bg-white text-black" : "text-zinc-500 hover:text-white border border-white/10"}`}>
                 <Users className="w-4 h-4" />Active ({counts.active})
+              </button>
+              <button onClick={() => setTab("users")}
+                className={`text-sm font-bold px-4 py-2 rounded-xl transition-colors flex items-center gap-1.5 whitespace-nowrap ${tab === "users" ? "bg-white text-black" : "text-zinc-500 hover:text-white border border-white/10"}`}>
+                <UserCog className="w-4 h-4" />User Mgmt
               </button>
             </div>
 
-            {tab === "active" ? (
+            {tab === "users" ? (
+              <UserManagement password={password} />
+            ) : tab === "active" ? (
               <ActiveTab subs={subs} />
             ) : (
               <>

@@ -122,6 +122,13 @@ export default function Dashboard() {
     }
   }, [isLoaded, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Auto-poll every 30s while payment is pending — activates dashboard the moment admin approves
+  useEffect(() => {
+    if (status?.status !== "pending") return;
+    const id = setInterval(() => { void check(); }, 30_000);
+    return () => clearInterval(id);
+  }, [status?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleSignOut = async () => {
     clearSubscription();
     clearAccessToken();
@@ -347,12 +354,18 @@ export default function Dashboard() {
           {status && status.status !== "approved" && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
               {status.status === "pending" && (
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-5 flex items-start gap-4">
-                  <AlertCircle className="w-6 h-6 text-amber-400 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-amber-400 mb-1">Payment Under Review</p>
-                    <p className="text-zinc-400 text-sm">We're verifying your payment. You'll be notified on WhatsApp once activated — usually within minutes.</p>
-                    {status.submissionId && <p className="text-zinc-600 text-xs mt-2 font-mono">ID: {status.submissionId}</p>}
+                <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-5">
+                  <div className="flex items-start gap-4">
+                    <AlertCircle className="w-6 h-6 text-amber-400 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="font-bold text-amber-400 mb-1">Payment Under Review</p>
+                      <p className="text-zinc-400 text-sm">We're verifying your payment. You'll be notified on WhatsApp once activated — usually within minutes.</p>
+                      {status.submissionId && <p className="text-zinc-600 text-xs mt-2 font-mono">Ref: {status.submissionId.slice(0, 16)}…</p>}
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center gap-2 bg-amber-500/5 border border-amber-500/10 rounded-xl px-3 py-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse flex-shrink-0" />
+                    <span className="text-amber-400/80 text-xs font-semibold">Auto-checking every 30 seconds — this page will activate instantly once admin approves</span>
                   </div>
                 </div>
               )}

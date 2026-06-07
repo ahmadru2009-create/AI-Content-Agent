@@ -1,0 +1,184 @@
+CRITICAL PAYMENT ACTIVATION & ADMIN SYSTEM
+
+We now have real paying customers.
+
+A customer purchased a Starter Plan, sent payment proof on WhatsApp, but their account remains stuck on:
+
+"Waiting for Plan Activation"
+
+This is a critical production issue.
+
+Stop all other work and implement a complete payment approval and plan activation system.
+
+━━━━━━━━━━━━━━━━━━━━━━
+ADMIN PAYMENT DASHBOARD
+━━━━━━━━━━━━━━━━━━━━━━
+
+Create a secure Admin Dashboard section for payments.
+
+Show:
+
+* Customer Name
+* Customer Email
+* Selected Plan
+* Payment Status
+* Transaction ID (UTR)
+* Payment Screenshot
+* Payment Date
+* Current Plan Status
+
+Statuses:
+
+* Pending
+* Approved
+* Rejected
+
+━━━━━━━━━━━━━━━━━━━━━━
+PAYMENT SUBMISSION SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━
+
+After payment, users must be able to submit:
+
+* Transaction ID (UTR)
+* Payment Screenshot
+* Selected Plan
+
+Store everything in the database.
+
+Show payment status to the user.
+
+━━━━━━━━━━━━━━━━━━━━━━
+MANUAL APPROVAL SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━
+
+Admin must be able to:
+
+* Approve Payment
+* Reject Payment
+
+When Approve is clicked:
+
+Automatically:
+
+1. Activate the purchased plan.
+2. Remove "Waiting for Plan Activation".
+3. Update user account.
+4. Assign plan credits.
+5. Update dashboard immediately.
+6. Unlock premium tools.
+
+When Reject is clicked:
+
+1. Mark payment rejected.
+2. Show reason to user.
+
+━━━━━━━━━━━━━━━━━━━━━━
+PLAN ACTIVATION LOGIC
+━━━━━━━━━━━━━━━━━━━━━━
+
+Verify and fix:
+
+Starter Plan:
+
+* Activates correctly
+* Assigns correct credits
+* Assigns correct limits
+
+Pro Plan:
+
+* Activates correctly
+* Assigns correct credits
+* Assigns correct limits
+
+━━━━━━━━━━━━━━━━━━━━━━
+USER DASHBOARD
+━━━━━━━━━━━━━━━━━━━━━━
+
+Dashboard must display:
+
+* Current Plan
+* Plan Status
+* Credits Remaining
+* Credits Used
+* Payment Status
+
+Example:
+
+Current Plan: Starter
+
+Status: Active
+
+Credits Remaining: X
+
+━━━━━━━━━━━━━━━━━━━━━━
+ADMIN USER MANAGEMENT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Create Admin User Management.
+
+Admin can:
+
+* Search user by email
+* View account
+* View current plan
+* Manually activate plan
+* Manually change plan
+* Add credits
+* Remove credits
+
+This allows support to fix customer issues instantly.
+
+━━━━━━━━━━━━━━━━━━━━━━
+AUDIT EXISTING PAYMENT FLOW
+━━━━━━━━━━━━━━━━━━━━━━
+
+Determine:
+
+1. Why current customers get stuck on "Waiting for Plan Activation".
+2. Whether payment approval is connected to plan activation.
+3. Whether plans activate automatically.
+4. Whether credits are assigned automatically.
+
+Fix all broken connections.
+
+━━━━━━━━━━━━━━━━━━━━━━
+EMERGENCY SUPPORT FEATURE
+━━━━━━━━━━━━━━━━━━━━━━
+
+Allow admin to manually activate a user's plan using:
+
+* Email Address
+
+without needing database access.
+
+━━━━━━━━━━━━━━━━━━━━━━
+TESTING
+━━━━━━━━━━━━━━━━━━━━━━
+
+Create test scenario:
+
+1. User signs up.
+2. User purchases Starter Plan.
+3. User uploads payment proof.
+4. Admin approves payment.
+5. Plan becomes Active.
+6. Credits appear.
+7. Premium tools unlock.
+
+Repeat for Pro Plan.
+
+━━━━━━━━━━━━━━━━━━━━━━
+FINAL REPORT
+━━━━━━━━━━━━━━━━━━━━━━
+
+Provide:
+
+1. Root cause of the activation problem.
+2. Files modified.
+3. Database tables used.
+4. Admin dashboard URL.
+5. How to approve a customer manually.
+6. How to activate a plan manually.
+7. Confirmation that paying customers can now receive access immediately after approval.
+
+Do not finish until a paying customer can be activated by an admin in under 30 seconds.

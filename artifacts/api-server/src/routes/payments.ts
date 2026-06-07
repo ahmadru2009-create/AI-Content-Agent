@@ -128,4 +128,52 @@ router.get("/payments/check", async (req, res) => {
   }
 });
 
+// ─── POST /api/payments/usage/increment ──────────────────────────────────────
+// Called by the client after each successful AI generation to track server-side usage.
+router.post("/payments/usage/increment", async (req, res) => {
+  const body = req.body as { accessToken?: string };
+  const token = body.accessToken?.trim();
+  if (!token) {
+    res.status(400).json({ error: "accessToken required" });
+    return;
+  }
+
+  try {
+    const rows = await db
+      .select()
+      .from(paymentSubmissionsTable)
+      .where(eq(paymentSubmissionsTable.accessToken, token))
+      .limit(1);
+
+    if (!rows.length) {
+      res.status(404).json({ error: "Invalid access token" });
+      return;
+    }
+
+    const sub = rows[0]!;
+
+    // Reset monthly usage if we crossed into a new month
+    const now = new Date();
+    const resetAt = sub.usageResetAt ? new Date(sub.usageResetAt) : null;
+    const needsReset =
+      resetAt &&
+      (now.getFullYear() !== resetAt.getFullYear() || now.getMonth() !== resetAt.getMonth());
+
+    const newCount = needsReset ? 1 : (sub.usageCount ?? 0) + 1;
+
+    await db
+      .update(paymentSubmissionsTable)
+      .set({
+        usageCount: newCount,
+        ...(needsReset ? { usageResetAt: now } : {}),
+      })
+      .where(eq(paymentSubmissionsTable.id, sub.id));
+
+    res.json({ usageCount: newCount, plan: sub.plan });
+  } catch (err) {
+    req.log.error({ err }, "Failed to increment usage");
+    res.status(500).json({ error: "Failed to update usage" });
+  }
+});
+
 export default router;
