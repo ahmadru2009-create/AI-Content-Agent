@@ -30,6 +30,7 @@ const plans = [
       "Social Media Captions",
       "Hashtag Generator",
       "Basic Content Calendar",
+      "Image Caption Tool (AI Vision)",
       "Email support",
     ],
     notIncluded: [
@@ -59,6 +60,7 @@ const plans = [
       "Social Media Captions",
       "Hashtag Generator",
       "Content Calendar",
+      "Image Caption Tool (AI Vision)",
       "YouTube Scripts",
       "Brand Voice System",
       "Repurposing Engine",
@@ -104,6 +106,7 @@ const comparisonFeatures = [
   { label: "Social Captions",      free: true,          starter: true,         pro: true,          agency: true         },
   { label: "Hashtag Generator",    free: false,         starter: true,         pro: true,          agency: true         },
   { label: "Content Calendar",     free: false,         starter: "Basic",      pro: true,          agency: true         },
+  { label: "Image Caption Tool",   free: false,         starter: true,         pro: true,          agency: true         },
   { label: "YouTube Scripts",      free: false,         starter: false,        pro: true,          agency: true         },
   { label: "Brand Voice System",   free: false,         starter: false,        pro: true,          agency: true         },
   { label: "Repurposing Engine",   free: false,         starter: false,        pro: true,          agency: true         },

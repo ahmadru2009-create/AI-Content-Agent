@@ -16,9 +16,9 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { AuthNav } from "../components/AuthNav";
+import { getUsage, incrementUsage, hasGenerationsLeft } from "../lib/subscription";
 
 const FREE_LIMIT = 1;
-const STORAGE_KEY = "cf_generations_used";
 const FREE_VISIBLE_CARDS = 5;
 
 interface ContentItem {
@@ -246,11 +246,11 @@ export default function Generate() {
   const [error, setError] = useState<string | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [generationsUsed, setGenerationsUsed] = useState<number>(
-    () => parseInt(localStorage.getItem(STORAGE_KEY) ?? "0", 10)
+    () => getUsage("free").count
   );
   const abortRef = useRef<AbortController | null>(null);
 
-  const hasUsedFreeTrial = generationsUsed >= FREE_LIMIT;
+  const hasUsedFreeTrial = !hasGenerationsLeft("free");
 
   const generate = async () => {
     if (!niche.trim()) return;
@@ -301,9 +301,8 @@ export default function Generate() {
             const parsed = JSON.parse(json);
             if (parsed.done) {
               setDone(true);
-              const next = generationsUsed + 1;
-              setGenerationsUsed(next);
-              localStorage.setItem(STORAGE_KEY, String(next));
+              const updated = incrementUsage("free");
+              setGenerationsUsed(updated.count);
             } else if (parsed.error) {
               setError(parsed.error);
             } else if (parsed.item) {

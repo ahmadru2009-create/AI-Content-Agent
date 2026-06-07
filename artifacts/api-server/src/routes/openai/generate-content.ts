@@ -34,7 +34,7 @@ Make the hooks punchy and scroll-stopping. Captions should be 1-3 sentences. Inc
 
   try {
     const stream = await openai.chat.completions.create({
-      model: "gpt-5-mini",
+      model: "gpt-4o-mini",
       max_completion_tokens: 8192,
       messages: [
         { role: "system", content: systemPrompt },

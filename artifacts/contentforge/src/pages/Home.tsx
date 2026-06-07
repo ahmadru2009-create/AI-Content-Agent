@@ -412,7 +412,7 @@ export default function Home() {
         {/* Hero */}
         <section className="grid lg:grid-cols-2 gap-16 py-24 items-center">
           <motion.div initial="hidden" animate="visible" variants={staggered}>
-            <motion.h2 variants={fadeIn} className="text-6xl sm:text-7xl font-extrabold leading-[1.1] tracking-tight">
+            <motion.h2 variants={fadeIn} className="text-4xl sm:text-6xl lg:text-7xl font-extrabold leading-[1.1] tracking-tight">
               Build Viral Content
               <span className="block text-zinc-500 mt-2">Automatically With AI</span>
             </motion.h2>

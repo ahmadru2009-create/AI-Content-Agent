@@ -1,1 +1,2 @@
 - [Clerk redirect props](clerk-redirect-props.md) — use forceRedirectUrl on SignIn/SignUp; afterSignInUrl/afterSignUpUrl don't exist on components or ClerkProvider.
+- [ContentForge pre-launch audit](contentforge-audit.md) — all launch blockers found and fixed; key decisions and known gaps documented.
